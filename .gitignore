@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+backend/.env
+frontend/.env
+
+# Database & Protected Storage
+backend/storage/db/*.sqlite*
+backend/storage/pdfs/*.pdf
+
+# Build artifacts
+frontend/dist/
+frontend/dev-dist/
+.vite/
+
+# Logs
+*.log
+npm-debug.log*

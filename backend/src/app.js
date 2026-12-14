@@ -1,0 +1,120 @@
+import fs from "node:fs";
+import path from "node:path";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { env } from "./config/env.js";
+import { getDb } from "./db/connection.js";
+import { domainRedirectMiddleware } from "./middleware/domainRedirect.js";
+import { errorHandler } from "./middleware/errorHandler.js";
+import adminRoutes from "./routes/admin.js";
+import authRoutes from "./routes/auth.js";
+import notesRoutes from "./routes/notes.js";
+import paymentsRoutes from "./routes/payments.js";
+import publicRoutes from "./routes/public.js";
+import studentRoutes from "./routes/student.js";
+import testsRoutes from "./routes/tests.js";
+
+export function createApp() {
+  const app = express();
+  app.set("trust proxy", 1);
+
+  app.use(domainRedirectMiddleware);
+
+  app.use(
+    helmet({
+      crossOriginEmbedderPolicy: false,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'", "https://checkout.razorpay.com"],
+          styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+          fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+          imgSrc: ["'self'", "data:", "blob:", "https://*.razorpay.com"],
+          frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
+          workerSrc: ["'self'", "blob:"],
+          connectSrc: [
+            "'self'",
+            env.appUrl,
+            env.wwwUrl,
+            "https://api.razorpay.com",
+            "https://lumberjack.razorpay.com",
+            ...(env.isProd ? [] : ["http://localhost:5000", "http://localhost:5173", "ws://localhost:5173"]),
+          ],
+        },
+      },
+    })
+  );
+
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        if (env.allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(Object.assign(new Error("CORS origin not allowed"), { statusCode: 403 }));
+      },
+      credentials: true,
+      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Razorpay-Signature"],
+    })
+  );
+
+  // Raw body required ONLY for Razorpay webhook signature verification
+  app.use("/api/payments/webhook", express.raw({ type: "application/json", limit: "2mb" }));
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true }));
+
+  app.get("/api/health", async (req, res) => {
+    try {
+      const db = getDb();
+      await db.get("SELECT 1 AS ok");
+      return res.json({
+        status: "ok",
+        brand: env.appName,
+        domain: env.appUrl,
+        database: db.isPostgres ? "postgresql" : "sqlite",
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      return res.status(503).json({
+        status: "error",
+        error: err.message,
+      });
+    }
+  });
+
+  app.use("/api/public", publicRoutes);
+  app.use("/api/auth", authRoutes);
+  app.use("/api/student", studentRoutes);
+  app.use("/api/payments", paymentsRoutes);
+  app.use("/api/notes", notesRoutes);
+  app.use("/api/tests", testsRoutes);
+  app.use("/api/admin", adminRoutes);
+
+  // Explicit 404 for unknown API paths
+  app.use("/api", (req, res) => {
+    res.status(404).json({ error: "API endpoint not found" });
+  });
+
+  // Serve built React PWA in production or single-server deployments
+  if (fs.existsSync(env.paths.frontendDist)) {
+    app.use(
+      express.static(env.paths.frontendDist, {
+        maxAge: "7d",
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith("index.html") || filePath.endsWith("sw.js") || filePath.endsWith("manifest.webmanifest")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+        },
+      })
+    );
+
+    app.get("*", (req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(env.paths.frontendDist, "index.html"));
+    });
+  }
+
+  app.use(errorHandler);
+  return app;
+}

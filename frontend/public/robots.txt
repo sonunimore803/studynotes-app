@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /portal
+Disallow: /my-notes
+Disallow: /my-tests
+Disallow: /my-results
+
+Sitemap: https://studynotes.space/sitemap.xml
