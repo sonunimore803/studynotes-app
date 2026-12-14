@@ -11,6 +11,7 @@ import {
 } from "../middleware/auth.js";
 import { getAppSettingsMap, getClassPricingCatalog } from "../services/pricingService.js";
 import { getClassLeaderboard } from "../services/leaderboardService.js";
+import { personNameSchema, strongPasswordSchema } from "../utils/validation.js";
 
 const router = Router();
 router.use(authenticate);
@@ -65,11 +66,16 @@ router.get("/portal", async (req, res, next) => {
       ),
       db.get(
         `SELECT
-          (SELECT COUNT(*) FROM notes WHERE class_name = ? AND content_type = 'chapter_notes' AND is_published = 1) AS chapter_notes_count,
-          (SELECT COUNT(*) FROM notes WHERE class_name = ? AND content_type = 'board_questions' AND is_published = 1) AS board_questions_count,
-          (SELECT COUNT(*) FROM notes WHERE class_name = ? AND is_free_sample = 1 AND is_published = 1) AS free_sample_count,
+          (SELECT COUNT(*) FROM notes WHERE class_name = ? AND medium = ? AND content_type = 'chapter_notes' AND is_published = 1) AS chapter_notes_count,
+          (SELECT COUNT(*) FROM notes WHERE class_name = ? AND medium = ? AND content_type = 'board_questions' AND is_published = 1) AS board_questions_count,
+          (SELECT COUNT(*) FROM notes WHERE class_name = ? AND medium = ? AND is_free_sample = 1 AND is_published = 1) AS free_sample_count,
           (SELECT COUNT(*) FROM tests WHERE class_name = ? AND is_published = 1) AS tests_count`,
-        [user.target_class, user.target_class, user.target_class, user.target_class]
+        [
+          user.target_class, user.medium || "English",
+          user.target_class, user.medium || "English",
+          user.target_class, user.medium || "English",
+          user.target_class,
+        ]
       ),
       db.all(
         `SELECT subject,
@@ -77,10 +83,10 @@ router.get("/portal", async (req, res, next) => {
                 SUM(CASE WHEN content_type = 'board_questions' THEN 1 ELSE 0 END) AS board_questions,
                 SUM(CASE WHEN is_free_sample = 1 THEN 1 ELSE 0 END) AS free_samples
          FROM notes
-         WHERE class_name = ? AND is_published = 1
+         WHERE class_name = ? AND medium = ? AND is_published = 1
          GROUP BY subject
          ORDER BY subject ASC`,
-        [user.target_class]
+        [user.target_class, user.medium || "English"]
       ),
       getClassLeaderboard({
         className: user.target_class,
@@ -131,7 +137,7 @@ router.get("/portal", async (req, res, next) => {
 });
 
 const updateProfileSchema = z.object({
-  full_name: z.string().trim().min(2, "Full name must be at least 2 characters").max(100),
+  full_name: personNameSchema,
   email: z.string().trim().email("Please enter a valid email address").toLowerCase(),
   phone: z
     .string()
@@ -143,6 +149,7 @@ const updateProfileSchema = z.object({
       message: "Phone number must be 10 to 15 digits",
     }),
   target_class: z.enum(VALID_CLASSES, { message: "Select a valid class (5th to 12th)" }),
+  medium: z.enum(["English", "Hindi"]).optional(),
 });
 
 router.put("/profile", async (req, res, next) => {
@@ -171,9 +178,17 @@ router.put("/profile", async (req, res, next) => {
     const now = new Date().toISOString();
     await db.run(
       `UPDATE users
-       SET full_name = ?, email = ?, phone = ?, target_class = ?, updated_at = ?
+       SET full_name = ?, email = ?, phone = ?, target_class = ?, medium = ?, updated_at = ?
        WHERE id = ?`,
-      [parsed.full_name, parsed.email, parsed.phone || null, parsed.target_class, now, req.user.id]
+      [
+        parsed.full_name,
+        parsed.email,
+        parsed.phone || null,
+        parsed.target_class,
+        parsed.medium ?? req.user.medium ?? "English",
+        now,
+        req.user.id,
+      ]
     );
 
     const updated = await db.get("SELECT * FROM users WHERE id = ?", [req.user.id]);
@@ -189,7 +204,7 @@ router.put("/profile", async (req, res, next) => {
 
 const changePasswordSchema = z.object({
   current_password: z.string().min(1, "Current password is required"),
-  new_password: z.string().min(6, "New password must be at least 6 characters").max(100),
+  new_password: strongPasswordSchema,
 });
 
 router.put("/password", async (req, res, next) => {

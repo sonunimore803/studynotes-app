@@ -1,5 +1,6 @@
 ﻿import crypto from "node:crypto";
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { getDb } from "../db/connection.js";
 import { VALID_CLASSES } from "../db/schema.js";
@@ -13,7 +14,21 @@ import { getClassPrice } from "../services/pricingService.js";
 import { generateDynamicQuiz } from "../services/quizGeneratorService.js";
 
 const router = Router();
-router.use(authenticate);
+const testsLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many test requests. Please try again later." },
+});
+const generateTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many test generations. Please wait 15 minutes." },
+});
+router.use(authenticate, testsLimiter);
 
 const SUBJECT_SUGGESTIONS = {
   "5th": ["Mathematics", "Science", "English", "Social Science", "Hindi"],
@@ -75,9 +90,9 @@ router.get("/", async (req, res, next) => {
         db.all(
           `SELECT DISTINCT subject, chapter_number, chapter_title
            FROM notes
-           WHERE class_name = ? AND is_published = 1
+          WHERE class_name = ? AND medium = ? AND is_published = 1
            ORDER BY subject ASC, chapter_number ASC`,
-          [className]
+          [className, req.user.medium || "English"]
         ),
         db.all("SELECT DISTINCT subject FROM tests WHERE class_name = ? AND is_published = 1", [
           className,
@@ -142,7 +157,7 @@ const generateSchema = z.object({
   mode: z.enum(["timed", "untimed"]).default("timed"),
 });
 
-router.post("/generate", async (req, res, next) => {
+router.post("/generate", generateTestLimiter, async (req, res, next) => {
   try {
     await purgeExpiredEphemeralSessions();
     const parsed = generateSchema.parse(req.body || {});
@@ -159,6 +174,7 @@ router.post("/generate", async (req, res, next) => {
       className: parsed.class_name,
       subject: parsed.subject,
       chapterTopic: parsed.chapter_topic,
+      medium: req.user.medium || "English",
       count: parsed.question_count,
     });
 
@@ -206,7 +222,11 @@ router.post("/generate", async (req, res, next) => {
         class_name: parsed.class_name,
         subject: parsed.subject,
         chapter_topic: parsed.chapter_topic,
-        title: `${parsed.subject} â€” ${parsed.chapter_topic}`,
+        medium: req.user.medium || "English",
+        title:
+          (req.user.medium || "English") === "Hindi"
+            ? "अध्याय आधारित बहुविकल्पीय परीक्षा"
+            : `${parsed.subject} â€” ${parsed.chapter_topic}`,
         mode: parsed.mode,
         duration_minutes: durationMinutes,
         allow_untimed_mode: true,

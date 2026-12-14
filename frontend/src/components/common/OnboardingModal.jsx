@@ -12,6 +12,7 @@ export function OnboardingModal() {
 
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [targetClass, setTargetClass] = useState(user?.target_class || "10th");
+  const [medium, setMedium] = useState(user?.medium || "English");
   const [heardFrom, setHeardFrom] = useState(user?.heard_from || "Instagram");
   const [referralCode, setReferralCode] = useState(user?.referral_code_used || "");
   const [promoFeedback, setPromoFeedback] = useState(null);
@@ -44,6 +45,7 @@ export function OnboardingModal() {
       await completeOnboarding({
         full_name: fullName,
         target_class: targetClass,
+        medium,
         heard_from: heardFrom,
         referral_code: referralCode.trim() || null,
       });
@@ -100,6 +102,20 @@ export function OnboardingModal() {
                   Class {cls}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
+              Study Medium
+            </label>
+            <select
+              value={medium}
+              onChange={(e) => setMedium(e.target.value)}
+              className="sn-input"
+            >
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
             </select>
           </div>
 

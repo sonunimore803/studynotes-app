@@ -26,12 +26,12 @@ router.get("/", async (req, res, next) => {
       getClassPrice(className),
       getDb().all(
         `SELECT id, class_name, subject, chapter_number, chapter_title, content_type,
-                title, description, file_size_bytes, page_count, is_free_sample,
+                title, description, file_size_bytes, page_count, is_free_sample, medium,
                 source_format, storage_provider, created_at, updated_at
          FROM notes
-         WHERE class_name = ? AND is_published = 1
+         WHERE class_name = ? AND medium = ? AND is_published = 1
          ORDER BY subject ASC, chapter_number ASC, content_type ASC, id ASC`,
-        [className]
+        [className, req.user.medium || "English"]
       ),
       getUserEnrollments(req.user.id),
     ]);
@@ -62,6 +62,7 @@ router.get("/", async (req, res, next) => {
         title: row.title,
         description: row.description,
         content_type: row.content_type,
+        medium: row.medium || "English",
         page_count: row.page_count,
         file_size_bytes: row.file_size_bytes,
         is_free_sample: isFreeSample,
@@ -110,6 +111,9 @@ router.get("/:id/stream", async (req, res, next) => {
     const note = await getDb().get("SELECT * FROM notes WHERE id = ?", [noteId]);
 
     if (!note || (!note.is_published && req.user.role !== "admin")) {
+      return res.status(404).json({ error: "Study material not found" });
+    }
+    if (req.user.role !== "admin" && (note.medium || "English") !== (req.user.medium || "English")) {
       return res.status(404).json({ error: "Study material not found" });
     }
 

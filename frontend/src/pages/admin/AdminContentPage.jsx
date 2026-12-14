@@ -47,12 +47,14 @@ export function AdminContentPage() {
   const [notes, setNotes] = useState([]);
   const [storageMode, setStorageMode] = useState("permanent_database_blob");
   const [filterClass, setFilterClass] = useState("ALL");
+  const [filterMedium, setFilterMedium] = useState("ALL");
   const [filterType, setFilterType] = useState("ALL");
   const [editingId, setEditingId] = useState(null);
   const [previewNote, setPreviewNote] = useState(null);
 
   const [form, setForm] = useState({
     class_name: "10th",
+    medium: "English",
     subject: "Mathematics",
     chapter_number: 1,
     chapter_title: "",
@@ -74,11 +76,12 @@ export function AdminContentPage() {
   const loadNotes = useCallback(async () => {
     const params = new URLSearchParams();
     if (filterClass !== "ALL") params.set("class_name", filterClass);
+    if (filterMedium !== "ALL") params.set("medium", filterMedium);
     if (filterType !== "ALL") params.set("content_type", filterType);
     const data = await apiRequest(`/api/admin/notes?${params.toString()}`);
     setNotes(data.notes || []);
     if (data.storage_mode) setStorageMode(data.storage_mode);
-  }, [filterClass, filterType]);
+  }, [filterClass, filterMedium, filterType]);
 
   useEffect(() => {
     loadNotes().catch(() => {});
@@ -99,6 +102,7 @@ export function AdminContentPage() {
     setUploadProgress(null);
     setForm({
       class_name: "10th",
+      medium: "English",
       subject: "Mathematics",
       chapter_number: 1,
       chapter_title: "",
@@ -204,6 +208,7 @@ export function AdminContentPage() {
     try {
       const fd = new FormData();
       fd.append("class_name", form.class_name);
+      fd.append("medium", form.medium);
       fd.append("subject", form.subject);
       fd.append("chapter_number", String(form.chapter_number));
       fd.append("chapter_title", form.chapter_title);
@@ -257,6 +262,7 @@ export function AdminContentPage() {
     setUploadProgress(null);
     setForm({
       class_name: n.class_name,
+      medium: n.medium || "English",
       subject: n.subject,
       chapter_number: n.chapter_number,
       chapter_title: n.chapter_title,
@@ -363,6 +369,19 @@ export function AdminContentPage() {
               >
                 <option value="chapter_notes">Handwritten Notes</option>
                 <option value="board_questions">Important Board Questions</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
+                Study Medium *
+              </label>
+              <select
+                value={form.medium}
+                onChange={(e) => setForm({ ...form, medium: e.target.value })}
+                className="sn-input"
+              >
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
               </select>
             </div>
           </div>
@@ -700,6 +719,18 @@ export function AdminContentPage() {
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={filterMedium}
+              onChange={(e) => setFilterMedium(e.target.value)}
+              className="sn-input w-auto"
+              aria-label="Filter notes by medium"
+            >
+              <option value="ALL">All mediums</option>
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
           <div className="space-y-3 max-h-[760px] overflow-y-auto pr-1">
             {notes.map((n) => (
               <div
@@ -711,7 +742,7 @@ export function AdminContentPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                     <span className="text-[#E6C25A]">
-                      Class {n.class_name} â€¢ {n.subject}
+                      Class {n.class_name} â€¢ {n.medium || "English"} â€¢ {n.subject}
                     </span>
                     <span className="rounded bg-[#171512] border border-[#D4AF37]/25 px-1.5 py-0.5 text-[#A8A29E]">
                       {n.content_type === "board_questions"

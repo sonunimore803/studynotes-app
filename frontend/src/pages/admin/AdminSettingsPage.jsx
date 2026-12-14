@@ -2,10 +2,12 @@
 import { Globe, KeyRound, Save, Settings } from "lucide-react";
 import { apiRequest } from "../../api/client";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
+import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/SettingsContext";
 import { useToast } from "../../context/ToastContext";
 
 export function AdminSettingsPage() {
+  const { user, syncSessionData } = useAuth();
   const { refreshSettings } = usePublicSettings();
   const { showToast } = useToast();
 
@@ -19,6 +21,8 @@ export function AdminSettingsPage() {
   });
   const [deployment, setDeployment] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [adminName, setAdminName] = useState(user?.full_name || "");
+  const [savingName, setSavingName] = useState(false);
 
   const [passwords, setPasswords] = useState({
     current_password: "",
@@ -35,6 +39,27 @@ export function AdminSettingsPage() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    setAdminName(user?.full_name || "");
+  }, [user?.full_name]);
+
+  const handleSaveAdminName = async (e) => {
+    e.preventDefault();
+    setSavingName(true);
+    try {
+      const res = await apiRequest("/api/admin/profile", {
+        method: "PUT",
+        body: { full_name: adminName },
+      });
+      syncSessionData({ user: res.user });
+      showToast(res.message, "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const handleSaveSettings = async (e) => {
     e.preventDefault();
@@ -84,6 +109,32 @@ export function AdminSettingsPage() {
     >
       <div className="space-y-6 max-w-5xl">
         <div className="grid lg:grid-cols-2 gap-6">
+          <div className="space-y-6">
+          <form onSubmit={handleSaveAdminName} className="sn-card p-6 space-y-4">
+            <div className="flex items-center gap-2 text-[#E6C25A] font-bold text-sm">
+              <Settings className="h-4 w-4" />
+              <span>Admin Profile</span>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
+                Admin Name
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                maxLength={100}
+                value={adminName}
+                onChange={(e) => setAdminName(e.target.value)}
+                className="sn-input"
+              />
+            </div>
+            <button type="submit" disabled={savingName} className="sn-btn-gold text-xs sm:text-sm">
+              <Save className="h-4 w-4" />
+              {savingName ? "Saving..." : "Save Admin Name"}
+            </button>
+          </form>
+
           <form onSubmit={handleSaveSettings} className="sn-card p-6 space-y-4">
             <div className="flex items-center gap-2 text-[#E6C25A] font-bold text-sm">
               <Settings className="h-4 w-4" />
@@ -179,11 +230,12 @@ export function AdminSettingsPage() {
               />
             </div>
 
-            <button type="submit"={saving} className="sn-btn-gold text-xs sm:text-sm">
+            <button type="submit" disabled={saving} className="sn-btn-gold text-xs sm:text-sm">
               <Save className="h-4 w-4" />
               {saving ? "Saving..." : "Save App Settings"}
             </button>
           </form>
+          </div>
 
           <div className="space-y-6">
             <form onSubmit={handleAdminPassword} className="sn-card p-6 space-y-4">
@@ -213,7 +265,7 @@ export function AdminSettingsPage() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={12}
                   value={passwords.new_password}
                   onChange={(e) =>
                     setPasswords({ ...passwords, new_password: e.target.value })
@@ -228,7 +280,7 @@ export function AdminSettingsPage() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={12}
                   value={passwords.confirm_password}
                   onChange={(e) =>
                     setPasswords({ ...passwords, confirm_password: e.target.value })
@@ -237,7 +289,7 @@ export function AdminSettingsPage() {
                 />
               </div>
 
-              <button type="submit"={savingPass} className="sn-btn-gold text-xs sm:text-sm">
+              <button type="submit" disabled={savingPass} className="sn-btn-gold text-xs sm:text-sm">
                 <KeyRound className="h-4 w-4" />
                 {savingPass ? "Updating..." : "Change Admin Password"}
               </button>

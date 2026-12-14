@@ -1,6 +1,6 @@
 ﻿import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Lock, Mail, Phone, Tag, User } from "lucide-react";
+import { CheckCircle2, Phone, Tag, User } from "lucide-react";
 import { apiRequest } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/SettingsContext";
@@ -22,6 +22,7 @@ export function RegisterPage() {
     email: "",
     phone: "",
     password: "",
+    medium: "English",
     target_class: (publicSettings.valid_classes || []).includes(initialClass)
       ? initialClass
       : "10th",
@@ -58,6 +59,7 @@ export function RegisterPage() {
         phone: form.phone,
         password: form.password,
         target_class: form.target_class,
+        medium: form.medium,
         heard_from: form.heard_from,
         referral_code: form.referral_code.trim() || null,
       });
@@ -102,22 +104,19 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                   Email Address *
                 </label>
-                <div className="relative">
-                  <Mail className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    placeholder="you@example.com"
-                    className="sn-input pl-10"
-                  />
-                </div>
+                <input
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="you@example.com"
+                  className="sn-input"
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
@@ -136,7 +135,7 @@ export function RegisterPage() {
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                   Target Class (5th to 12th) *
@@ -151,6 +150,20 @@ export function RegisterPage() {
                       Class {cls}
                     </option>
                   ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
+                  Study Medium *
+                </label>
+                <select
+                  required
+                  value={form.medium}
+                  onChange={(e) => setForm({ ...form, medium: e.target.value })}
+                  className="sn-input"
+                >
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
                 </select>
               </div>
               <div>
@@ -175,16 +188,15 @@ export function RegisterPage() {
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                 Password *
               </label>
-              <div className="relative">
-                <Lock className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div>
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={12}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimum 6 characters"
-                  className="sn-input pl-10"
+                  placeholder="12+ characters with uppercase, lowercase, number & symbol"
+                  className="sn-input"
                 />
               </div>
             </div>

@@ -16,6 +16,7 @@ export function AccountSecurityPage() {
     email: user?.email || "",
     phone: user?.phone || "",
     target_class: user?.target_class || "10th",
+    medium: user?.medium || "English",
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -144,8 +145,21 @@ export function AccountSecurityPage() {
                 </select>
               </div>
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
+                Study Medium
+              </label>
+              <select
+                value={profile.medium}
+                onChange={(e) => setProfile({ ...profile, medium: e.target.value })}
+                className="sn-input"
+              >
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+              </select>
+            </div>
 
-            <button type="submit"={savingProfile} className="sn-btn-gold text-xs sm:text-sm">
+            <button type="submit" disabled={savingProfile} className="sn-btn-gold text-xs sm:text-sm">
               <Save className="h-4 w-4" />
               {savingProfile ? "Saving..." : "Save Profile Changes"}
             </button>
@@ -180,7 +194,7 @@ export function AccountSecurityPage() {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={12}
                 value={passwords.new_password}
                 onChange={(e) => setPasswords({ ...passwords, new_password: e.target.value })}
                 className="sn-input"
@@ -194,7 +208,7 @@ export function AccountSecurityPage() {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={12}
                 value={passwords.confirm_password}
                 onChange={(e) =>
                   setPasswords({ ...passwords, confirm_password: e.target.value })
@@ -203,7 +217,7 @@ export function AccountSecurityPage() {
               />
             </div>
 
-            <button type="submit"={savingPass} className="sn-btn-gold text-xs sm:text-sm">
+            <button type="submit" disabled={savingPass} className="sn-btn-gold text-xs sm:text-sm">
               <KeyRound className="h-4 w-4" />
               {savingPass ? "Updating..." : "Update Password"}
             </button>

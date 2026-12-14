@@ -81,6 +81,7 @@ export function AdminStudentsPage() {
               <tr className="border-b border-[#D4AF37]/20 text-[#A8A29E]">
                 <th className="py-2.5 pr-4">Student</th>
                 <th className="py-2.5 pr-4">Target Class</th>
+                <th className="py-2.5 pr-4">Study Medium</th>
                 <th className="py-2.5 pr-4">Source / Referral</th>
                 <th className="py-2.5 pr-4">Subscriptions (365d)</th>
                 <th className="py-2.5">Action</th>
@@ -98,6 +99,7 @@ export function AdminStudentsPage() {
                   <td className="py-3 pr-4 font-semibold text-[#E6C25A]">
                     Class {s.target_class}
                   </td>
+                  <td className="py-3 pr-4 text-[#F5F3EF]">{s.medium || "English"}</td>
                   <td className="py-3 pr-4 text-xs">
                     <div className="text-[#F5F3EF]">{s.heard_from}</div>
                     {s.referral_code_used && (

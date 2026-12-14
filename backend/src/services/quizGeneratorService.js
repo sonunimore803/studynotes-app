@@ -65,7 +65,11 @@ function decodeHtmlEntities(str) {
 // 1. Optional LLM Integration (Gemini / OpenAI)
 // ============================================================================
 async function tryGenerateWithLLM({ className, subject, chapterTopic, medium = "English", count }) {
+  const languageInstructions = medium === "Hindi"
+    ? "Write every question, answer option, and explanation entirely in Hindi using Devanagari script. Do not use any Latin letters or English words. Translate the subject and topic as needed; use Devanagari numerals."
+    : "Write every question, answer option, and explanation in English.";
   const prompt = `Generate exactly ${count} NCERT/CBSE board-standard Multiple Choice Questions (MCQs) in JSON array format for Class ${className}, Subject: ${subject}, Chapter/Topic: "${chapterTopic}".
+${languageInstructions}
 Each item in the JSON array MUST strictly have:
 - "question_text": string
 - "option_a": string
@@ -108,7 +112,7 @@ Return ONLY valid JSON array, no markdown fences.`;
           .replace(/```$/i, "")
           .trim();
         const parsed = JSON.parse(rawText);
-        const valid = normalizeAiQuestions(parsed);
+        const valid = normalizeAiQuestions(parsed, medium);
         if (valid.length >= Math.min(count, 5)) {
           return { source: `gemini_ai:${model}`, questions: valid };
         }
@@ -143,7 +147,7 @@ Return ONLY valid JSON array, no markdown fences.`;
           .replace(/```$/i, "")
           .trim();
         const parsed = JSON.parse(rawText);
-        const valid = normalizeAiQuestions(parsed);
+        const valid = normalizeAiQuestions(parsed, medium);
         if (valid.length >= Math.min(count, 5)) {
           return { source: "openai_ai", questions: valid };
         }
@@ -156,7 +160,7 @@ Return ONLY valid JSON array, no markdown fences.`;
   return null;
 }
 
-function normalizeAiQuestions(items) {
+function normalizeAiQuestions(items, medium = "English") {
   if (!Array.isArray(items)) return [];
   const out = [];
   for (const q of items) {
@@ -169,15 +173,26 @@ function normalizeAiQuestions(items) {
       q.option_d &&
       ["A", "B", "C", "D"].includes(String(q.correct_option).toUpperCase())
     ) {
-      out.push({
+      const question = {
         question_text: String(q.question_text).trim(),
         option_a: String(q.option_a).trim(),
         option_b: String(q.option_b).trim(),
         option_c: String(q.option_c).trim(),
         option_d: String(q.option_d).trim(),
         correct_option: String(q.correct_option).toUpperCase(),
-        explanation: String(q.explanation || "Verified syllabus concept.").trim(),
-      });
+        explanation: String(
+          q.explanation || (medium === "Hindi" ? "यह पाठ्यक्रम का सत्यापित सिद्धांत है।" : "Verified syllabus concept.")
+        ).trim(),
+      };
+      if (
+        medium !== "Hindi" ||
+        Object.entries(question)
+          .filter(([key]) => key !== "correct_option")
+          .map(([, value]) => value)
+          .every((value) => /[\u0900-\u097F]/.test(value) && !/[A-Za-z]/.test(value))
+      ) {
+        out.push(question);
+      }
     }
   }
   return out;
@@ -532,6 +547,89 @@ function getSyllabusMatches({ className, subject, chapterTopic, medium = "Englis
   });
 }
 
+function toHindiDigits(value) {
+  return String(value).replace(/\d/g, (digit) => "०१२३४५६७८९"[Number(digit)]);
+}
+
+function generateHindiQuestions({ subject, count }) {
+  const subjectText = String(subject || "").toLowerCase();
+  const isMath = subjectText.includes("math") || subjectText.includes("गणित");
+  const isScience =
+    subjectText.includes("science") ||
+    subjectText.includes("physics") ||
+    subjectText.includes("chem") ||
+    subjectText.includes("bio");
+  const concepts = isScience
+    ? [
+        ["प्रकाश संश्लेषण के समय पौधे कौन-सी गैस छोड़ते हैं?", "ऑक्सीजन", ["नाइट्रोजन", "हाइड्रोजन", "कार्बन डाइऑक्साइड"], "प्रकाश संश्लेषण के समय पौधे ऑक्सीजन छोड़ते हैं।"],
+        ["जल का क्वथनांक कितना होता है?", "१०० अंश सेल्सियस", ["० अंश सेल्सियस", "५० अंश सेल्सियस", "२०० अंश सेल्सियस"], "सामान्य वायुदाब पर जल १०० अंश सेल्सियस पर उबलता है।"],
+        ["बल की अंतरराष्ट्रीय इकाई क्या है?", "न्यूटन", ["जूल", "वाट", "पास्कल"], "बल की अंतरराष्ट्रीय इकाई न्यूटन है।"],
+        ["मानव शरीर में रक्त पंप करने वाला अंग कौन-सा है?", "हृदय", ["फेफड़ा", "यकृत", "गुर्दा"], "हृदय रक्त को पूरे शरीर में पंप करता है।"],
+        ["ध्वनि किस माध्यम में यात्रा नहीं कर सकती?", "निर्वात", ["जल", "वायु", "इस्पात"], "ध्वनि को यात्रा करने के लिए पदार्थ का माध्यम चाहिए।"],
+        ["पत्तियाँ अपना भोजन किस प्रक्रिया से बनाती हैं?", "प्रकाश संश्लेषण", ["वाष्पीकरण", "पाचन", "संघनन"], "पौधे प्रकाश संश्लेषण द्वारा भोजन बनाते हैं।"],
+        ["मानव शरीर की सबसे छोटी संरचनात्मक इकाई क्या है?", "कोशिका", ["ऊतक", "अंग", "अस्थि"], "कोशिका शरीर की सबसे छोटी संरचनात्मक और क्रियात्मक इकाई है।"],
+        ["विद्युत धारा की अंतरराष्ट्रीय इकाई क्या है?", "ऐम्पियर", ["वोल्ट", "ओम", "कूलॉम"], "विद्युत धारा को ऐम्पियर में मापा जाता है।"],
+        ["पृथ्वी को प्रकाश और ऊष्मा का मुख्य स्रोत क्या देता है?", "सूर्य", ["चंद्रमा", "मंगल", "शुक्र"], "सूर्य पृथ्वी को अधिकांश प्रकाश और ऊष्मा देता है।"],
+        ["हरे पौधों में प्रकाश को ग्रहण करने वाला वर्णक कौन-सा है?", "क्लोरोफिल", ["हीमोग्लोबिन", "मेलेनिन", "केराटिन"], "क्लोरोफिल सूर्य के प्रकाश को ग्रहण करता है।"],
+      ]
+    : subjectText.includes("social") ||
+      subjectText.includes("history") ||
+      subjectText.includes("geography") ||
+      subjectText.includes("civics") ||
+      subjectText.includes("econom")
+    ? [
+        ["भारत की राजधानी कौन-सी है?", "नई दिल्ली", ["मुंबई", "कोलकाता", "चेन्नई"], "नई दिल्ली भारत की राजधानी है।"],
+        ["भारत का संविधान कब लागू हुआ?", "२६ जनवरी १९५०", ["१५ अगस्त १९४७", "२६ नवंबर १९४९", "२ अक्टूबर १९५०"], "भारत का संविधान २६ जनवरी १९५० को लागू हुआ।"],
+        ["भारत का राष्ट्रीय पशु कौन-सा है?", "बाघ", ["हाथी", "सिंह", "मोर"], "बाघ भारत का राष्ट्रीय पशु है।"],
+        ["भारत की सबसे लंबी नदी कौन-सी है?", "गंगा", ["गोदावरी", "नर्मदा", "कावेरी"], "गंगा भारत की सबसे लंबी नदी है।"],
+        ["भारत में स्वतंत्रता दिवस कब मनाया जाता है?", "१५ अगस्त", ["२६ जनवरी", "२ अक्टूबर", "१४ नवंबर"], "भारत को १५ अगस्त १९४७ को स्वतंत्रता मिली।"],
+        ["भारत का राष्ट्रीय ध्वज किस नाम से जाना जाता है?", "तिरंगा", ["पंचरंगा", "धवल ध्वज", "कमल ध्वज"], "भारत के राष्ट्रीय ध्वज में तीन रंग हैं, इसलिए इसे तिरंगा कहते हैं।"],
+        ["भारत में गणतंत्र दिवस कब मनाया जाता है?", "२६ जनवरी", ["१५ अगस्त", "५ सितंबर", "१४ नवंबर"], "गणतंत्र दिवस संविधान लागू होने की स्मृति में मनाया जाता है।"],
+        ["भारत का राष्ट्रीय फूल कौन-सा है?", "कमल", ["गुलाब", "चमेली", "सूरजमुखी"], "कमल भारत का राष्ट्रीय फूल है।"],
+        ["भारत का राष्ट्रीय पक्षी कौन-सा है?", "मोर", ["तोता", "हंस", "गरुड़"], "मोर भारत का राष्ट्रीय पक्षी है।"],
+        ["भारत का राष्ट्रीय गान किसने लिखा?", "रवींद्रनाथ टैगोर", ["महात्मा गांधी", "सुभाषचंद्र बोस", "सरोजिनी नायडू"], "रवींद्रनाथ टैगोर ने जन गण मन की रचना की।"],
+      ]
+    : [
+        ["सप्ताह में कितने दिन होते हैं?", "सात", ["पाँच", "छह", "आठ"], "एक सप्ताह में सात दिन होते हैं।"],
+        ["वर्ष में कितने महीने होते हैं?", "बारह", ["दस", "ग्यारह", "तेरह"], "एक वर्ष में बारह महीने होते हैं।"],
+        ["सूर्य किस दिशा से उगता है?", "पूर्व", ["पश्चिम", "उत्तर", "दक्षिण"], "पृथ्वी के घूर्णन के कारण सूर्य पूर्व में उगता दिखाई देता है।"],
+        ["इंद्रधनुष में कितने रंग होते हैं?", "सात", ["पाँच", "छह", "आठ"], "इंद्रधनुष में सात रंग दिखाई देते हैं।"],
+        ["पृथ्वी का प्राकृतिक उपग्रह कौन-सा है?", "चंद्रमा", ["सूर्य", "मंगल", "शुक्र"], "चंद्रमा पृथ्वी का प्राकृतिक उपग्रह है।"],
+        ["एक दर्जन में कितनी वस्तुएँ होती हैं?", "बारह", ["दस", "ग्यारह", "चौदह"], "एक दर्जन में बारह वस्तुएँ होती हैं।"],
+        ["भारत का राष्ट्रीय पशु कौन-सा है?", "बाघ", ["हाथी", "सिंह", "मोर"], "बाघ भारत का राष्ट्रीय पशु है।"],
+        ["पौधे मिट्टी से जल किस भाग द्वारा लेते हैं?", "जड़", ["फूल", "फल", "पत्ती"], "जड़ें मिट्टी से जल और खनिज लेती हैं।"],
+        ["दिन और रात किस कारण होते हैं?", "पृथ्वी के घूर्णन से", ["चंद्रमा के घूमने से", "बादलों के चलने से", "समुद्र की लहरों से"], "पृथ्वी अपने अक्ष पर घूमती है, जिससे दिन और रात होते हैं।"],
+        ["पानी जमने पर क्या बनता है?", "बर्फ", ["भाप", "वायु", "मिट्टी"], "पानी जमने पर बर्फ बनता है।"],
+      ];
+
+  const questions = [];
+  for (let index = 0; index < count; index += 1) {
+    if (isMath) {
+      const a = randInt(12, 49);
+      const b = randInt(5, 35);
+      const sum = a + b;
+      const options = pickUniqueDistractors(
+        toHindiDigits(sum),
+        [toHindiDigits(sum + 2), toHindiDigits(Math.max(0, sum - 3)), toHindiDigits(sum + 10)]
+      );
+      questions.push({
+        question_text: `प्रश्न ${toHindiDigits(index + 1)}: ${toHindiDigits(a)} और ${toHindiDigits(b)} का योग कितना है?`,
+        ...options,
+        explanation: `${toHindiDigits(a)} और ${toHindiDigits(b)} को जोड़ने पर ${toHindiDigits(sum)} मिलता है।`,
+      });
+      continue;
+    }
+
+    const [question, answer, wrongAnswers, explanation] = concepts[index % concepts.length];
+    questions.push({
+      question_text: `प्रश्न ${toHindiDigits(index + 1)}: ${question}`,
+      ...pickUniqueDistractors(answer, wrongAnswers),
+      explanation,
+    });
+  }
+  return questions;
+}
+
 /**
  * Generates `count` (10..20) syllabus-aligned MCQs for Class 5th-12th.
  * Priority: AI LLM (if key set) -> Syllabus Bank + Parametric Generator + Optional External Quiz API.
@@ -540,6 +638,7 @@ export async function generateDynamicQuiz({
   className,
   subject,
   chapterTopic,
+  medium = "English",
   count = 10,
 }) {
   const targetCount = Math.max(5, Math.min(20, Number(count) || 10));
@@ -549,12 +648,24 @@ export async function generateDynamicQuiz({
     className,
     subject,
     chapterTopic,
+    medium,
     count: targetCount,
   });
   if (aiRes && aiRes.questions.length >= targetCount) {
     return {
       generator_source: aiRes.source,
       questions: aiRes.questions.slice(0, targetCount).map((q, idx) => ({
+        id: idx + 1,
+        question_order: idx + 1,
+        ...q,
+      })),
+    };
+  }
+
+  if (medium === "Hindi") {
+    return {
+      generator_source: "hindi_syllabus_engine",
+      questions: generateHindiQuestions({ subject, count: targetCount }).map((q, idx) => ({
         id: idx + 1,
         question_order: idx + 1,
         ...q,
@@ -579,7 +690,7 @@ export async function generateDynamicQuiz({
   }
 
   // Prioritize topic-matched NCERT/Board MCQs
-  const syllabusMatches = getSyllabusMatches({ className, subject, chapterTopic, medium = "English" });
+  const syllabusMatches = getSyllabusMatches({ className, subject, chapterTopic, medium });
   syllabusMatches.forEach(pushUnique);
 
   // Add fresh dynamically computed numerical/conceptual questions

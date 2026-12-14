@@ -88,6 +88,7 @@ describe("StudyNotes Full-Stack API Verification", () => {
         phone: "9876501234",
         password: "Password@123",
         target_class: "10th",
+        medium: "English",
         heard_from: "YouTube",
         referral_code: "WELCOME10",
       },
@@ -95,6 +96,20 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(reg.status, 201);
     assert.ok(reg.data.token);
     assert.equal(reg.data.user.heard_from, "YouTube");
+    assert.equal(reg.data.user.medium, "English");
+
+    const hindiReg = await api("/api/auth/register", {
+      method: "POST",
+      body: {
+        full_name: "Aditi Verma",
+        email: "aditi@example.com",
+        password: "Password@123",
+        target_class: "9th",
+        medium: "Hindi",
+      },
+    });
+    assert.equal(hindiReg.status, 201);
+    assert.equal(hindiReg.data.user.medium, "Hindi");
 
     const loginByPhone = await api("/api/auth/login", {
       method: "POST",
@@ -103,6 +118,22 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(loginByPhone.status, 200);
     assert.equal(loginByPhone.data.user.email, "kabir@example.com");
     studentToken = loginByPhone.data.token;
+
+    const updatedProfile = await api("/api/student/profile", {
+      method: "PUT",
+      token: studentToken,
+      body: {
+        full_name: "Kabir Updated",
+        email: "kabir@example.com",
+        phone: "9876501234",
+        target_class: "10th",
+        medium: "English",
+      },
+    });
+    assert.equal(updatedProfile.status, 200);
+    assert.equal(updatedProfile.data.user.full_name, "Kabir Updated");
+    const studentMe = await api("/api/auth/me", { token: studentToken });
+    assert.equal(studentMe.data.user.full_name, "Kabir Updated");
   });
 
   it("completes Forgot Password OTP -> Reset Password flow", async () => {
@@ -248,6 +279,16 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.ok(analytics.data.kpis.total_revenue_inr > 0);
     assert.ok(analytics.data.marketing_breakdown.some((m) => m.source === "YouTube"));
 
+    const profileUpdate = await api("/api/admin/profile", {
+      method: "PUT",
+      token: adminToken,
+      body: { full_name: "StudyNotes Administrator" },
+    });
+    assert.equal(profileUpdate.status, 200);
+    assert.equal(profileUpdate.data.user.full_name, "StudyNotes Administrator");
+    const adminMe = await api("/api/auth/me", { token: adminToken });
+    assert.equal(adminMe.data.user.full_name, "StudyNotes Administrator");
+
     const priceUpdate = await api("/api/admin/pricing", {
       method: "PUT",
       token: adminToken,
@@ -309,6 +350,7 @@ describe("StudyNotes Full-Stack API Verification", () => {
     formData.append("chapter_title", "Some Basic Concepts");
     formData.append("content_type", "board_questions");
     formData.append("title", "Mole Concept Important Questions");
+    formData.append("medium", "Hindi");
     formData.append("page_count", "1");
     formData.append("pdf", new Blob([samplePdfBytes], { type: "application/pdf" }), "mole-qs.pdf");
 
@@ -320,6 +362,7 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(uploadRes.status, 201);
     const uploadJson = await uploadRes.json();
     assert.equal(uploadJson.note.content_type, "board_questions");
+    assert.equal(uploadJson.note.medium, "Hindi");
 
     const delNote = await api(`/api/admin/notes/${uploadJson.note.id}`, {
       method: "DELETE",
@@ -392,11 +435,41 @@ describe("StudyNotes Full-Stack API Verification", () => {
     const json2 = await res2.json();
     assert.equal(json2.note.is_free_sample, true);
 
+    const fdHindi = new FormData();
+    fdHindi.append("class_name", "7th");
+    fdHindi.append("medium", "Hindi");
+    fdHindi.append("subject", "Mathematics");
+    fdHindi.append("chapter_number", "5");
+    fdHindi.append("chapter_title", "Fractions");
+    fdHindi.append("content_type", "chapter_notes");
+    fdHindi.append("title", "Hindi Medium Fractions");
+    fdHindi.append("files", new Blob([page1], { type: "image/png" }), "hindi-page.png");
+    const hindiUpload = await fetch(`${baseUrl}/api/admin/notes`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: fdHindi,
+    });
+    assert.equal(hindiUpload.status, 201);
+    const hindiNote = (await hindiUpload.json()).note;
+    assert.equal(hindiNote.medium, "Hindi");
+
     const adminList = await api("/api/admin/notes?class_name=7th", { token: adminToken });
     const mathNotes = adminList.data.notes.filter((n) => n.subject === "Mathematics");
     const sampleNotes = mathNotes.filter((n) => n.is_free_sample);
     assert.equal(sampleNotes.length, 1);
     assert.equal(sampleNotes[0].id, json2.note.id);
+    const hindiAdminList = await api("/api/admin/notes?class_name=7th&medium=Hindi", {
+      token: adminToken,
+    });
+    assert.ok(hindiAdminList.data.notes.some((n) => n.id === hindiNote.id));
+    const englishStudentNotes = await api("/api/notes?class_name=7th", { token: studentToken });
+    assert.ok(
+      !englishStudentNotes.data.subjects
+        .flatMap((s) => s.chapters)
+        .some((chapter) => chapter.chapter_title === "Fractions")
+    );
+    const hiddenHindiStream = await api(`/api/notes/${hindiNote.id}/stream`, { token: studentToken });
+    assert.equal(hiddenHindiStream.status, 404);
 
     // 3. Simulate ephemeral container restart wiping local disk PDF cache -> stream must STILL return 200 OK from permanent DB BLOB!
     const diskCachedFile = path.join(process.env.PDF_STORAGE_DIR, path.basename(json2.note.file_name));
@@ -412,6 +485,20 @@ describe("StudyNotes Full-Stack API Verification", () => {
   });
 
   it("auto-generates dynamic MCQs, purges temporary Q&A after review, and ranks students on class leaderboard", async () => {
+    const mediumUpdate = await api("/api/student/profile", {
+      method: "PUT",
+      token: studentToken,
+      body: {
+        full_name: "Kabir Updated",
+        email: "kabir@example.com",
+        phone: "9876501234",
+        target_class: "10th",
+        medium: "Hindi",
+      },
+    });
+    assert.equal(mediumUpdate.status, 200);
+    assert.equal(mediumUpdate.data.user.medium, "Hindi");
+
     const gen = await api("/api/tests/generate", {
       method: "POST",
       token: studentToken,
@@ -428,6 +515,13 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(gen.data.questions.length, 10);
     assert.equal(gen.data.questions[0].correct_option, undefined);
     assert.equal(gen.data.questions[0].explanation, undefined);
+    assert.equal(gen.data.test.medium, "Hindi");
+    for (const q of gen.data.questions) {
+      for (const text of [q.question_text, q.option_a, q.option_b, q.option_c, q.option_d]) {
+        assert.match(text, /[\u0900-\u097F]/);
+        assert.doesNotMatch(text, /[A-Za-z]/);
+      }
+    }
 
     const answers = {};
     for (const q of gen.data.questions) {
@@ -443,6 +537,10 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(submit.data.answer_key.length, 10);
     assert.ok(submit.data.answer_key[0].correct_option);
     assert.ok(submit.data.class_rank >= 1);
+    for (const answer of submit.data.answer_key) {
+      assert.match(answer.explanation, /[\u0900-\u097F]/);
+      assert.doesNotMatch(answer.explanation, /[A-Za-z]/);
+    }
 
     // Purge temporary questions & submitted answers after student finishes reviewing
     const cleanup = await api(`/api/tests/session/${gen.data.session_id}/cleanup`, {
@@ -469,5 +567,130 @@ describe("StudyNotes Full-Stack API Verification", () => {
     const pragmaRows = await getDb().all("PRAGMA table_info(test_attempts)");
     const cols = pragmaRows.map((c) => c.name);
     assert.equal(cols.includes("answers_json"), false);
+  });
+
+  it("enforces security headers, strict CORS, password policy, JWT roles, and request limits", async () => {
+    const sameOrigin = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: "https://studynotes.space" },
+    });
+    assert.equal(sameOrigin.status, 200);
+    assert.equal(
+      sameOrigin.headers.get("access-control-allow-origin"),
+      "https://studynotes.space"
+    );
+    assert.ok(sameOrigin.headers.get("content-security-policy"));
+    assert.equal(sameOrigin.headers.get("x-powered-by"), null);
+
+    const rejectedOrigin = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: "https://attacker.example" },
+    });
+    assert.equal(rejectedOrigin.status, 403);
+    assert.equal(rejectedOrigin.headers.get("access-control-allow-origin"), null);
+
+    const weakPassword = await api("/api/auth/register", {
+      method: "POST",
+      body: {
+        full_name: "Weak Password",
+        email: "weak@example.com",
+        password: "weak123",
+        target_class: "10th",
+      },
+    });
+    assert.equal(weakPassword.status, 400);
+
+    const unsafeName = await api("/api/auth/register", {
+      method: "POST",
+      body: {
+        full_name: "<script>alert(1)</script>",
+        email: "unsafe@example.com",
+        password: "StrongPassword@123",
+        target_class: "10th",
+      },
+    });
+    assert.equal(unsafeName.status, 400);
+
+    for (let i = 0; i < 4; i += 1) {
+      const rejectedRegistration = await api("/api/auth/register", {
+        method: "POST",
+        body: {
+          full_name: "Rejected Registration",
+          email: `rejected-${i}@example.com`,
+          password: "weak123",
+          target_class: "10th",
+        },
+      });
+      assert.equal(rejectedRegistration.status, 400);
+    }
+    const limitedRegistration = await api("/api/auth/register", {
+      method: "POST",
+      body: {
+        full_name: "Rate Limited Registration",
+        email: "limited@example.com",
+        password: "StrongPassword@123",
+        target_class: "10th",
+      },
+    });
+    assert.equal(limitedRegistration.status, 429);
+
+    const { default: jwt } = await import("jsonwebtoken");
+    const adminMe = await api("/api/auth/me", { token: adminToken });
+    const mismatchedRoleToken = jwt.sign(
+      { sub: adminMe.data.user.id, role: "student", email: adminMe.data.user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h", algorithm: "HS256" }
+    );
+    const mismatchedRoleRequest = await api("/api/admin/analytics", {
+      token: mismatchedRoleToken,
+    });
+    assert.equal(mismatchedRoleRequest.status, 401);
+
+    for (let i = 0; i < 10; i += 1) {
+      const failedLogin = await api("/api/auth/login", {
+        method: "POST",
+        body: { identifier: `missing-${i}@example.com`, password: "InvalidPassword@123" },
+      });
+      assert.equal(failedLogin.status, 401);
+    }
+    const limitedLogin = await api("/api/auth/login", {
+      method: "POST",
+      body: { identifier: "another-missing@example.com", password: "InvalidPassword@123" },
+    });
+    assert.equal(limitedLogin.status, 429);
+
+    const generatedSessions = [];
+    for (let i = 0; i < 4; i += 1) {
+      const generated = await api("/api/tests/generate", {
+        method: "POST",
+        token: studentToken,
+        body: {
+          class_name: "10th",
+          subject: "Mathematics",
+          chapter_topic: "Quadratic Equations",
+          question_count: 10,
+          mode: "untimed",
+        },
+      });
+      assert.equal(generated.status, 201);
+      generatedSessions.push(generated.data.session_id);
+    }
+    const limitedGeneration = await api("/api/tests/generate", {
+      method: "POST",
+      token: studentToken,
+      body: {
+        class_name: "10th",
+        subject: "Mathematics",
+        chapter_topic: "Quadratic Equations",
+        question_count: 10,
+        mode: "untimed",
+      },
+    });
+    assert.equal(limitedGeneration.status, 429);
+
+    for (const sessionId of generatedSessions) {
+      await api(`/api/tests/session/${sessionId}/cleanup`, {
+        method: "POST",
+        token: studentToken,
+      });
+    }
   });
 });

@@ -4,6 +4,7 @@ import { getDb, withTransaction } from "./connection.js";
 import { initSchema, VALID_CLASSES } from "./schema.js";
 import { generateSampleStudyPdf } from "../services/pdfGenerator.js";
 import { backfillDiskPdfsToDatabase, savePermanentPdf } from "../services/storageService.js";
+import { isStrongPassword } from "../utils/validation.js";
 
 const CLASS_DESCRIPTIONS = {
   "5th": "Foundation Maths, Science, English & Social Studies Notes + Key Questions",
@@ -621,14 +622,38 @@ export async function runSeed() {
   }
 
   // 3. Seed Admin ONLY if no admin exists yet (preserves custom admin password!)
-  const existingAdmin = await db.get("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+  const existingAdmin = await db.get(
+    "SELECT id, password_hash FROM users WHERE role = 'admin' LIMIT 1"
+  );
+  const configuredProductionAdminPassword =
+    isStrongPassword(env.seedAdminPassword) &&
+    env.seedAdminPassword !== "Admin@StudyNotes2026";
   if (!existingAdmin) {
+    if (env.isProd && !configuredProductionAdminPassword) {
+      throw new Error(
+        "Set SEED_ADMIN_PASSWORD to a unique 12+ character password with uppercase, lowercase, a number, and a symbol before initializing the production admin."
+      );
+    }
     const adminHash = bcrypt.hashSync(env.seedAdminPassword, 10);
     await db.run(
       `INSERT INTO users (full_name, email, phone, password_hash, role, target_class, heard_from, onboarding_completed, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'admin', '12th', 'Other', 1, 1, ?, ?)`,
       ["StudyNotes Admin", env.seedAdminEmail.toLowerCase(), "9999000011", adminHash, now, now]
     );
+  } else if (
+    env.isProd &&
+    bcrypt.compareSync("Admin@StudyNotes2026", existingAdmin.password_hash)
+  ) {
+    if (!configuredProductionAdminPassword) {
+      throw new Error(
+        "The production admin still uses the default seed password. Set a unique strong SEED_ADMIN_PASSWORD to rotate it before startup."
+      );
+    }
+    await db.run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
+      bcrypt.hashSync(env.seedAdminPassword, 10),
+      now,
+      existingAdmin.id,
+    ]);
   }
 
   // 4. Promo / Offer Codes
@@ -641,11 +666,11 @@ export async function runSeed() {
     await db.run(promoSql, ["SCHOLAR100", "100% Merit Scholarship Pass (Free Unlock)", "percent", 100, 50, 2, null, now]);
   }
 
-  // 5. Sample Students & Enrollments (only if no students exist yet)
+  // 5. Development Sample Students & Enrollments
   const studentCountRow = await db.get("SELECT COUNT(*) AS cnt FROM users WHERE role = 'student'");
   let aaravId = null;
 
-  if (Number(studentCountRow?.cnt || 0) === 0) {
+  if (!env.isProd && Number(studentCountRow?.cnt || 0) === 0) {
     const studentHash = bcrypt.hashSync("Student@123", 10);
     const insertStudentSql = `INSERT INTO users (full_name, email, phone, password_hash, role, target_class, heard_from, referral_code_used, onboarding_completed, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'student', ?, ?, ?, 1, 1, ?, ?)
@@ -776,6 +801,27 @@ export async function runSeed() {
       rohanExpires.toISOString(),
       rohanPurchased.toISOString(),
     ]);
+  }
+
+  if (env.isProd) {
+    const legacyDemoStudents = await db.all(
+      `SELECT id, password_hash FROM users
+       WHERE role = 'student'
+         AND email IN (
+           'aarav@studynotes.space',
+           'diya@studynotes.space',
+           'rohan@studynotes.space',
+           'meera@studynotes.space'
+         )`
+    );
+    for (const student of legacyDemoStudents) {
+      if (bcrypt.compareSync("Student@123", student.password_hash)) {
+        await db.run("UPDATE users SET is_active = 0, updated_at = ? WHERE id = ?", [
+          now,
+          student.id,
+        ]);
+      }
+    }
   }
 
   // 6. Seed Notes + Real Generated PDFs (persisted into PostgreSQL BYTEA / SQLite BLOB)

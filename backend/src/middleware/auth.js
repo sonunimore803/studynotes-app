@@ -10,7 +10,7 @@ export function signAuthToken(user) {
       email: user.email,
     },
     env.jwtSecret,
-    { expiresIn: env.jwtExpiresIn }
+    { expiresIn: env.jwtExpiresIn, algorithm: "HS256" }
   );
 }
 
@@ -23,6 +23,7 @@ export function sanitizeUser(row) {
     phone: row.phone,
     role: row.role,
     target_class: row.target_class,
+    medium: row.medium || "English",
     heard_from: row.heard_from,
     referral_code_used: row.referral_code_used,
     onboarding_completed: Boolean(row.onboarding_completed),
@@ -104,14 +105,18 @@ export async function authenticate(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, env.jwtSecret);
+    const decoded = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] });
     const user = await getDb().get("SELECT * FROM users WHERE id = ?", [decoded.sub]);
 
     if (!user || !user.is_active) {
       return res.status(401).json({ error: "Account not found or disabled" });
     }
+    if (decoded.role !== user.role) {
+      return res.status(401).json({ error: "Session role has changed. Please sign in again." });
+    }
 
     req.user = user;
+    req.auth = decoded;
     return next();
   } catch {
     return res.status(401).json({ error: "Invalid or expired session token" });
@@ -119,7 +124,7 @@ export async function authenticate(req, res, next) {
 }
 
 export function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== "admin") {
+  if (req.auth?.role !== "admin" || req.user?.role !== "admin") {
     return res.status(403).json({ error: "Admin privileges required" });
   }
   return next();

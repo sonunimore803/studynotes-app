@@ -17,6 +17,7 @@ import testsRoutes from "./routes/tests.js";
 
 export function createApp() {
   const app = express();
+  app.disable("x-powered-by");
   app.set("trust proxy", 1);
 
   app.use(domainRedirectMiddleware);
@@ -27,6 +28,10 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
+          baseUri: ["'self'"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'self'"],
+          formAction: ["'self'", "https://checkout.razorpay.com"],
           scriptSrc: ["'self'", "'unsafe-inline'", "https://checkout.razorpay.com"],
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
@@ -53,16 +58,16 @@ export function createApp() {
         if (env.allowedOrigins.includes(origin)) return callback(null, true);
         return callback(Object.assign(new Error("CORS origin not allowed"), { statusCode: 403 }));
       },
-      credentials: true,
       methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization", "X-Razorpay-Signature"],
+      maxAge: 600,
     })
   );
 
   // Raw body required ONLY for Razorpay webhook signature verification
   app.use("/api/payments/webhook", express.raw({ type: "application/json", limit: "2mb" }));
-  app.use(express.json({ limit: "2mb" }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: "100kb" }));
+  app.use(express.urlencoded({ extended: false, limit: "100kb", parameterLimit: 100 }));
 
   app.get("/api/health", async (req, res) => {
     try {

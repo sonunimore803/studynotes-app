@@ -20,6 +20,7 @@ async function initPostgresSchema(db) {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student', 'admin')),
       target_class TEXT NOT NULL DEFAULT '10th',
+      medium TEXT NOT NULL DEFAULT 'English' CHECK(medium IN ('English', 'Hindi')),
       heard_from TEXT NOT NULL DEFAULT 'Other',
       referral_code_used TEXT,
       onboarding_completed INTEGER NOT NULL DEFAULT 1,
@@ -111,6 +112,7 @@ async function initPostgresSchema(db) {
       file_size_bytes INTEGER NOT NULL DEFAULT 0,
       page_count INTEGER NOT NULL DEFAULT 1,
       is_free_sample INTEGER NOT NULL DEFAULT 0,
+      medium TEXT NOT NULL DEFAULT 'English' CHECK(medium IN ('English', 'Hindi')),
       source_format TEXT NOT NULL DEFAULT 'pdf',
       storage_provider TEXT NOT NULL DEFAULT 'database_blob',
       cloud_key TEXT,
@@ -206,7 +208,12 @@ async function initPostgresSchema(db) {
       created_at TEXT NOT NULL
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS medium TEXT NOT NULL DEFAULT 'English';
+    ALTER TABLE notes ADD COLUMN IF NOT EXISTS medium TEXT NOT NULL DEFAULT 'English';
+    UPDATE users SET medium = 'English' WHERE medium IS NULL OR medium NOT IN ('English', 'Hindi');
+    UPDATE notes SET medium = 'English' WHERE medium IS NULL OR medium NOT IN ('English', 'Hindi');
     CREATE INDEX IF NOT EXISTS idx_notes_class_subject ON notes(class_name, subject, content_type);
+    CREATE INDEX IF NOT EXISTS idx_notes_class_medium ON notes(class_name, medium, content_type);
     CREATE INDEX IF NOT EXISTS idx_tests_class_subject ON tests(class_name, subject);
     CREATE INDEX IF NOT EXISTS idx_enrollments_user_class ON enrollments(user_id, class_name);
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, status);
@@ -226,6 +233,7 @@ async function initSqliteSchema(db) {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student', 'admin')),
       target_class TEXT NOT NULL DEFAULT '10th',
+      medium TEXT NOT NULL DEFAULT 'English' CHECK(medium IN ('English', 'Hindi')),
       heard_from TEXT NOT NULL DEFAULT 'Other',
       referral_code_used TEXT,
       onboarding_completed INTEGER NOT NULL DEFAULT 1,
@@ -317,6 +325,7 @@ async function initSqliteSchema(db) {
       file_size_bytes INTEGER NOT NULL DEFAULT 0,
       page_count INTEGER NOT NULL DEFAULT 1,
       is_free_sample INTEGER NOT NULL DEFAULT 0,
+      medium TEXT NOT NULL DEFAULT 'English' CHECK(medium IN ('English', 'Hindi')),
       source_format TEXT NOT NULL DEFAULT 'pdf',
       storage_provider TEXT NOT NULL DEFAULT 'database_blob',
       cloud_key TEXT,
@@ -427,11 +436,14 @@ async function initSqliteSchema(db) {
     ["source_format", "TEXT NOT NULL DEFAULT 'pdf'"],
     ["storage_provider", "TEXT NOT NULL DEFAULT 'database_blob'"],
     ["cloud_key", "TEXT"],
+    ["medium", "TEXT NOT NULL DEFAULT 'English'"],
   ];
   for (const [col, def] of migrations) {
     if (!existingCols.has(col)) {
       await db.exec(`ALTER TABLE notes ADD COLUMN ${col} ${def}`);
     }
+    await db.run("UPDATE users SET medium = 'English' WHERE medium IS NULL OR medium NOT IN ('English', 'Hindi')");
+    await db.run("UPDATE notes SET medium = 'English' WHERE medium IS NULL OR medium NOT IN ('English', 'Hindi')");
   }
 
   const attemptColsInfo = await db.all("PRAGMA table_info(test_attempts)");
@@ -504,8 +516,12 @@ async function initSqliteSchema(db) {
     }
   }
 
-  try { await db.exec("ALTER TABLE users ADD COLUMN medium TEXT DEFAULT 'English'"); } catch {}
-  try { await db.exec("ALTER TABLE notes ADD COLUMN medium TEXT DEFAULT 'English'"); } catch {}
+  const userColsInfo = await db.all("PRAGMA table_info(users)");
+  const existingUserCols = new Set(userColsInfo.map((c) => c.name));
+  if (!existingUserCols.has("medium")) {
+    await db.exec("ALTER TABLE users ADD COLUMN medium TEXT NOT NULL DEFAULT 'English'");
+  }
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_notes_class_medium ON notes(class_name, medium, content_type);");
   await db.exec("CREATE INDEX IF NOT EXISTS idx_attempts_class ON test_attempts(class_name, subject);");
 }
 

@@ -14,15 +14,25 @@ import {
 } from "../middleware/auth.js";
 import { sendPasswordResetOtpEmail, sendWelcomeEmail } from "../services/emailService.js";
 import { evaluatePromoCode, getClassPrice } from "../services/pricingService.js";
+import { personNameSchema, strongPasswordSchema } from "../utils/validation.js";
 
 const router = Router();
 
-const authLimiter = rateLimit({
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 60,
+  limit: 10,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many authentication requests. Please wait a few minutes." },
+  message: { error: "Too many failed sign-in attempts. Please wait 15 minutes." },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many account creation attempts. Please try again later." },
 });
 
 const otpLimiter = rateLimit({
@@ -63,8 +73,8 @@ async function findUserByIdentifier(identifier) {
 }
 
 const registerSchema = z.object({
-  full_name: z.string().trim().min(2, "Full name is required (min 2 characters)").max(100),
-  email: z.string().trim().email("Please enter a valid email address").toLowerCase(),
+  full_name: personNameSchema,
+  email: z.string().trim().email("Please enter a valid email address").max(254).toLowerCase(),
   phone: z
     .string()
     .trim()
@@ -73,14 +83,15 @@ const registerSchema = z.object({
     .refine((v) => !v || (v.length >= 10 && v.length <= 15), {
       message: "Phone number must be 10 to 15 digits",
     }),
-  password: z.string().min(6, "Password must be at least 6 characters").max(100),
+  password: strongPasswordSchema,
   target_class: z.enum(VALID_CLASSES, { message: "Please select a class from 5th to 12th" }),
+  medium: z.enum(["English", "Hindi"]).optional().default("English"),
   heard_from: z.enum(MARKETING_SOURCES).optional().default("Other"),
   referral_code: z.string().trim().max(40).optional().nullable(),
   defer_onboarding: z.boolean().optional().default(false),
 });
 
-router.post("/register", authLimiter, async (req, res, next) => {
+router.post("/register", registerLimiter, async (req, res, next) => {
   try {
     const parsed = registerSchema.parse(req.body);
     const db = getDb();
@@ -115,7 +126,7 @@ router.post("/register", authLimiter, async (req, res, next) => {
     const onboardingDone = parsed.defer_onboarding ? 0 : 1;
 
     const inserted = await db.get(
-      `INSERT INTO users (full_name, email, phone, password_hash, role, target_class, heard_from, referral_code_used, onboarding_completed, is_active, created_at, updated_at)
+      `INSERT INTO users (full_name, email, phone, password_hash, role, target_class, medium, heard_from, referral_code_used, onboarding_completed, is_active, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'student', ?, ?, ?, ?, ?, 1, ?, ?)
        RETURNING id`,
       [
@@ -124,6 +135,7 @@ router.post("/register", authLimiter, async (req, res, next) => {
         parsed.phone || null,
         passwordHash,
         parsed.target_class,
+        parsed.medium,
         parsed.heard_from,
         normalizedReferral,
         onboardingDone,
@@ -152,11 +164,16 @@ router.post("/register", authLimiter, async (req, res, next) => {
 });
 
 const loginSchema = z.object({
-  identifier: z.string().trim().min(3, "Email or phone is required"),
+  identifier: z
+    .string()
+    .trim()
+    .min(3, "Email or phone is required")
+    .max(254)
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), "Email or phone contains invalid characters"),
   password: z.string().min(1, "Password is required"),
 });
 
-router.post("/login", authLimiter, async (req, res, next) => {
+router.post("/login", loginLimiter, async (req, res, next) => {
   try {
     const body = {
       identifier: req.body?.identifier || req.body?.email || req.body?.phone || "",
@@ -198,8 +215,9 @@ router.get("/me", authenticate, async (req, res, next) => {
 });
 
 const onboardingSchema = z.object({
-  full_name: z.string().trim().min(2).max(100),
+  full_name: personNameSchema,
   target_class: z.enum(VALID_CLASSES),
+  medium: z.enum(["English", "Hindi"]).optional(),
   heard_from: z.enum(MARKETING_SOURCES),
   referral_code: z.string().trim().max(40).optional().nullable(),
 });
@@ -213,11 +231,12 @@ router.post("/complete-onboarding", authenticate, async (req, res, next) => {
 
     await db.run(
       `UPDATE users
-       SET full_name = ?, target_class = ?, heard_from = ?, referral_code_used = ?, onboarding_completed = 1, updated_at = ?
+       SET full_name = ?, target_class = ?, medium = ?, heard_from = ?, referral_code_used = ?, onboarding_completed = 1, updated_at = ?
        WHERE id = ?`,
       [
         parsed.full_name,
         parsed.target_class,
+        parsed.medium ?? req.user.medium ?? "English",
         parsed.heard_from,
         normalizedRef ?? req.user.referral_code_used ?? null,
         now,
@@ -294,7 +313,7 @@ router.post("/forgot-password", otpLimiter, async (req, res, next) => {
 const resetPasswordSchema = z.object({
   identifier: z.string().trim().min(3, "Email or phone is required"),
   otp: z.string().trim().regex(/^\d{6}$/, "Please enter the 6-digit OTP"),
-  new_password: z.string().min(6, "New password must be at least 6 characters").max(100),
+  new_password: strongPasswordSchema,
 });
 
 router.post("/reset-password", otpLimiter, async (req, res, next) => {

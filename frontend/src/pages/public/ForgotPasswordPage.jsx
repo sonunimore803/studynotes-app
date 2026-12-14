@@ -137,10 +137,10 @@ export function ForgotPasswordPage() {
                   <input
                     type="password"
                     required
-                    minLength={6}
+                    minLength={12}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
+                    placeholder="12+ characters with uppercase, lowercase, number & symbol"
                     className="sn-input pl-4"
                   />
                 </div>

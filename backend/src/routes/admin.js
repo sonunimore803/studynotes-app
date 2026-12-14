@@ -8,7 +8,7 @@ import { z } from "zod";
 import { env } from "../config/env.js";
 import { getDb, withTransaction } from "../db/connection.js";
 import { MARKETING_SOURCES, VALID_CLASSES } from "../db/schema.js";
-import { authenticate, requireAdmin } from "../middleware/auth.js";
+import { authenticate, requireAdmin, sanitizeUser } from "../middleware/auth.js";
 import { combineImagesToPdfBuffer } from "../services/imageToPdfService.js";
 import { getAppSettingsMap, getClassPricingCatalog } from "../services/pricingService.js";
 import { isRazorpayConfigured } from "../services/razorpayService.js";
@@ -17,6 +17,7 @@ import {
   removePermanentPdf,
   savePermanentPdf,
 } from "../services/storageService.js";
+import { personNameSchema, strongPasswordSchema } from "../utils/validation.js";
 
 const router = Router();
 router.use(authenticate, requireAdmin);
@@ -128,12 +129,12 @@ async function buildFinalPdfFromUpload({ files, meta }) {
   };
 }
 
-async function enforceSingleFreeSamplePerSubject(db, { className, subject, chapterNumber }) {
+async function enforceSingleFreeSamplePerSubject(db, { className, subject, chapterNumber, medium }) {
   await db.run(
     `UPDATE notes
      SET is_free_sample = 0
-     WHERE class_name = ? AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) AND chapter_number != ?`,
-    [className, subject, chapterNumber]
+     WHERE class_name = ? AND medium = ? AND LOWER(TRIM(subject)) = LOWER(TRIM(?)) AND chapter_number != ?`,
+    [className, medium, subject, chapterNumber]
   );
 }
 
@@ -469,7 +470,7 @@ router.delete("/promos/:id", async (req, res, next) => {
 // 4. Content Management
 router.get("/notes", async (req, res, next) => {
   try {
-    const { class_name, subject, content_type } = req.query;
+    const { class_name, subject, content_type, medium } = req.query;
     let query = "SELECT * FROM notes WHERE 1=1";
     const params = [];
     if (class_name && class_name !== "ALL") {
@@ -479,6 +480,10 @@ router.get("/notes", async (req, res, next) => {
     if (subject && subject !== "ALL") {
       query += " AND subject = ?";
       params.push(subject);
+    }
+    if (medium && medium !== "ALL") {
+      query += " AND medium = ?";
+      params.push(medium);
     }
     if (content_type && content_type !== "ALL") {
       const normalizedType = content_type === "handwritten_notes" ? "chapter_notes" : content_type;
@@ -502,6 +507,7 @@ router.get("/notes", async (req, res, next) => {
 
 const noteMetaSchema = z.object({
   class_name: z.enum(VALID_CLASSES),
+  medium: z.enum(["English", "Hindi"]).optional().default("English"),
   subject: z.string().trim().min(2).max(80),
   chapter_number: z.coerce.number().int().min(1).max(100),
   chapter_title: z.string().trim().min(2).max(150),
@@ -541,15 +547,17 @@ router.post("/notes", uploadContentFiles, async (req, res, next) => {
         className: parsed.class_name,
         subject: parsed.subject,
         chapterNumber: parsed.chapter_number,
+        medium: parsed.medium,
       });
     }
 
     const inserted = await db.get(
-      `INSERT INTO notes (class_name, subject, chapter_number, chapter_title, content_type, title, description, file_name, original_filename, file_size_bytes, page_count, is_free_sample, source_format, is_published, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO notes (class_name, medium, subject, chapter_number, chapter_title, content_type, title, description, file_name, original_filename, file_size_bytes, page_count, is_free_sample, source_format, is_published, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id`,
       [
         parsed.class_name,
+        parsed.medium,
         parsed.subject,
         parsed.chapter_number,
         parsed.chapter_title,
@@ -632,12 +640,14 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
         className: effectiveClass,
         subject: effectiveSubject,
         chapterNumber: effectiveChapter,
+        medium: parsed.medium ?? existing.medium ?? "English",
       });
     }
 
     await db.run(
       `UPDATE notes
        SET class_name = ?,
+       medium = ?,
            subject = ?,
            chapter_number = ?,
            chapter_title = ?,
@@ -655,6 +665,7 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
        WHERE id = ?`,
       [
         effectiveClass,
+        parsed.medium ?? existing.medium ?? "English",
         effectiveSubject,
         effectiveChapter,
         parsed.chapter_title ?? existing.chapter_title,
@@ -712,6 +723,7 @@ router.put("/notes/:id/free-sample", async (req, res, next) => {
         className: existing.class_name,
         subject: existing.subject,
         chapterNumber: existing.chapter_number,
+        medium: existing.medium || "English",
       });
     }
 
@@ -955,7 +967,7 @@ router.get("/students", async (req, res, next) => {
     const classFilter = req.query.class_name;
 
     let sql = `
-      SELECT id, full_name, email, phone, target_class, heard_from, referral_code_used, is_active, created_at
+      SELECT id, full_name, email, phone, target_class, medium, heard_from, referral_code_used, is_active, created_at
       FROM users
       WHERE role = 'student'
     `;
@@ -1060,6 +1072,30 @@ router.post("/students/:id/grant-access", async (req, res, next) => {
 });
 
 // 7. App Settings & Admin Password Change
+const adminProfileSchema = z.object({
+  full_name: personNameSchema,
+});
+
+router.put("/profile", async (req, res, next) => {
+  try {
+    const parsed = adminProfileSchema.parse(req.body);
+    const now = new Date().toISOString();
+    const db = getDb();
+    await db.run("UPDATE users SET full_name = ?, updated_at = ? WHERE id = ?", [
+      parsed.full_name,
+      now,
+      req.user.id,
+    ]);
+    const updated = await db.get("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    return res.json({
+      message: "Admin profile updated successfully",
+      user: sanitizeUser(updated),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get("/settings", async (req, res, next) => {
   try {
     const settings = await getAppSettingsMap();
@@ -1118,7 +1154,7 @@ router.put("/settings", async (req, res, next) => {
 
 const adminPasswordSchema = z.object({
   current_password: z.string().min(1),
-  new_password: z.string().min(6).max(100),
+  new_password: strongPasswordSchema,
 });
 
 router.put("/password", async (req, res, next) => {

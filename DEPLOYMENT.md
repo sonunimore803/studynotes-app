@@ -15,8 +15,9 @@ PORT=5000
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DB?sslmode=require
 APP_URL=https://studynotes.space
 WWW_URL=https://www.studynotes.space
-ALLOWED_ORIGINS=https://studynotes.space,https://www.studynotes.space
 JWT_SECRET=<64-char-random-hex>
+SEED_ADMIN_EMAIL=admin@studynotes.space
+SEED_ADMIN_PASSWORD=<unique-12+-char-strong-password>
 GEMINI_API_KEY=<your-gemini-api-key>
 
 RAZORPAY_KEY_ID=rzp_live_xxxxx
