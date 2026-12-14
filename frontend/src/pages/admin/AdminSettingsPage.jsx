@@ -16,7 +16,7 @@ export function AdminSettingsPage() {
     support_phone: "+91 98765 43210",
     support_whatsapp: "919876543210",
     support_email: "support@studynotes.space",
-    support_hours: "Monâ€“Sat, 9:00 AM â€“ 8:00 PM IST",
+    support_hours: "Mon-Sat, 9:00 AM - 8:00 PM IST",
     hero_tagline: "",
   });
   const [deployment, setDeployment] = useState(null);
@@ -108,7 +108,7 @@ export function AdminSettingsPage() {
       subtitle="Update Support Phone/Email, Academic Session, Admin Password & Domain Info"
     >
       <div className="space-y-6 max-w-5xl">
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
           <div className="space-y-6">
           <form onSubmit={handleSaveAdminName} className="sn-card p-6 space-y-4">
             <div className="flex items-center gap-2 text-[#E6C25A] font-bold text-sm">
@@ -156,7 +156,7 @@ export function AdminSettingsPage() {
               />
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
                   Support Phone Number

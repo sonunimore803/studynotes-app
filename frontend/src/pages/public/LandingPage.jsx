@@ -92,7 +92,7 @@ export function LandingPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-4 max-w-lg">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 max-w-lg w-full">
               <div className="sn-card-inset p-3 text-center">
                 <div className="text-lg sm:text-xl font-extrabold text-[#E6C25A]">5th–12th</div>
                 <div className="text-[11px] text-[#A8A29E]">All Classes</div>

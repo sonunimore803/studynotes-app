@@ -137,7 +137,7 @@ export function AdminPricingPage() {
             <span>Class Pricing &amp; Validity Configuration</span>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4 max-w-xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                 Default Price Per Class (₹ INR)
@@ -170,7 +170,7 @@ export function AdminPricingPage() {
             <div className="text-xs font-semibold text-[#A8A29E] mb-2">
               Optional Per-Class Custom Price Overrides (Leave blank to use default ₹{defaultPrice})
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {classes.map((c, idx) => (
                 <div key={c.class_name} className="sn-card-inset p-3">
                   <label className="block text-xs font-bold text-[#F5F3EF] mb-1">
@@ -205,7 +205,7 @@ export function AdminPricingPage() {
         </form>
 
         {/* Promo Codes */}
-        <div className="grid lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
           <form onSubmit={handleCreatePromo} className="lg:col-span-5 sn-card p-6 space-y-4 h-fit">
             <div className="flex items-center gap-2 text-[#E6C25A] font-bold text-sm">
               <Plus className="h-4 w-4" />
@@ -228,7 +228,7 @@ export function AdminPricingPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                   Discount Type
@@ -261,7 +261,7 @@ export function AdminPricingPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                   Class Scope

@@ -72,7 +72,7 @@ export function PortalPage() {
       <OnboardingModal />
 
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="sn-card p-5 h-28 animate-pulse bg-[#171512]" />
           ))}
@@ -205,7 +205,7 @@ export function PortalPage() {
           </div>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
             <div className="sn-card p-4 sm:p-5">
               <div className="flex items-center justify-between text-xs text-[#A8A29E]">
                 <span>Validity Left</span>
@@ -261,7 +261,7 @@ export function PortalPage() {
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
             {/* Subject Overview */}
             <div className="lg:col-span-7 sn-card p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -277,7 +277,7 @@ export function PortalPage() {
               </div>
 
               {portal?.subjects_summary?.length ? (
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {portal.subjects_summary.map((s) => (
                     <Link
                       key={s.subject}
@@ -406,7 +406,7 @@ export function PortalPage() {
                 Unlock additional classes anytime (365-day validity per class).
               </p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {(portal?.catalog || []).map((c) => {
                 const match = enrollments.find((e) => e.class_name === c.class_name);
                 const isActive = match?.is_active;

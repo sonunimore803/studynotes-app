@@ -15,7 +15,7 @@ export function HelpSupportPage() {
       subtitle="Official Support Phone, WhatsApp & Email for studynotes.space"
     >
       <div className="space-y-6 max-w-4xl">
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sn-card p-6 space-y-4">
             <div className="h-11 w-11 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 flex items-center justify-center text-[#E6C25A]">
               <Phone className="h-5 w-5" />

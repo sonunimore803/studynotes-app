@@ -68,7 +68,7 @@ export function MyResultsPage() {
     >
       <div className="space-y-6">
         {/* Top Summary Metrics */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
           <div className="sn-card p-4 sm:p-5">
             <div className="text-xs text-[#A8A29E]">Tests Attempted</div>
             <div className="text-xl sm:text-2xl font-extrabold text-[#F5F3EF] mt-1">
@@ -103,7 +103,7 @@ export function MyResultsPage() {
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
           {/* Class-Wise Student Rank & Leaderboard */}
           <div className="lg:col-span-6 sn-card p-5 sm:p-6 space-y-4 h-fit">
             <div className="flex flex-wrap items-center justify-between gap-2">

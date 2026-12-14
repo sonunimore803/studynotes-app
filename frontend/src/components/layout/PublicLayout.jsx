@@ -1,16 +1,19 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, Download, ShieldCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePublicSettings } from "../../context/SettingsContext";
 import { useToast } from "../../context/ToastContext";
 import { usePwaInstall } from "../../hooks/usePwaInstall";
 import { BrandLogo } from "../common/BrandLogo";
+import { ThemeToggle } from "../common/ThemeToggle";
 
 export function PublicLayout({ children }) {
+  const { pathname } = useLocation();
   const { user } = useAuth();
   const { publicSettings } = usePublicSettings();
   const { showToast } = useToast();
   const { isInstalled, promptInstall } = usePwaInstall();
+  const isAuthPage = pathname === "/login" || pathname === "/register";
 
   const handleInstall = async () => {
     const ok = await promptInstall();
@@ -26,17 +29,22 @@ export function PublicLayout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#0B0A08] text-[#F5F3EF]">
       <header className="sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-[#0B0A08]/90 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <BrandLogo
-            size="sm"
-            showText
-            to="/"
-            brandName={publicSettings.brand_name}
-            domainLabel={publicSettings.domain}
-            sessionLabel={null}
-          />
+        <div className="max-w-7xl mx-auto w-full min-w-0 px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-max shrink-0">
+            <BrandLogo
+              size="sm"
+              showText
+              to="/"
+              brandName={publicSettings.brand_name}
+              domainLabel={publicSettings.domain}
+              sessionLabel={null}
+            />
+          </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="shrink-0">
+              <ThemeToggle />
+            </div>
             {!isInstalled && (
               <button
                 type="button"
@@ -51,22 +59,24 @@ export function PublicLayout({ children }) {
             {user ? (
               <Link
                 to={user.role === "admin" ? "/admin" : "/portal"}
-                className="sn-btn-gold text-xs sm:text-sm py-2 px-4"
+                className="sn-btn-gold text-[10px] sm:text-sm py-2 px-2.5 sm:px-4 whitespace-nowrap shrink-0"
               >
                 {user.role === "admin" ? "Admin Console" : "Open My Portal"}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className="sn-btn-outline text-xs sm:text-sm py-2 px-3.5"
-                >
-                  Sign In
-                </Link>
+                {!isAuthPage && (
+                  <Link
+                    to="/login"
+                    className="sn-btn-outline text-[10px] sm:text-sm py-2 px-2.5 sm:px-3.5 whitespace-nowrap shrink-0"
+                  >
+                    Sign In
+                  </Link>
+                )}
                 <Link
                   to="/register"
-                  className="sn-btn-gold text-xs sm:text-sm py-2 px-4"
+                  className="sn-btn-gold text-[10px] sm:text-sm py-2 px-2.5 sm:px-4 whitespace-nowrap shrink-0"
                 >
                   Start @ ₹{publicSettings.default_class_price}
                 </Link>

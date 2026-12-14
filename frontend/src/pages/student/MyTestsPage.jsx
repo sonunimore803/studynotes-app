@@ -184,7 +184,7 @@ export function MyTestsPage() {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
             {/* Class */}
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
@@ -346,7 +346,7 @@ export function MyTestsPage() {
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {data.tests.map((test) => (
                 <div key={test.id} className="sn-card p-5 flex flex-col justify-between gap-4">
                   <div className="space-y-2">

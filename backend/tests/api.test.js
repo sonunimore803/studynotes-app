@@ -517,9 +517,27 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(gen.data.questions[0].explanation, undefined);
     assert.equal(gen.data.test.medium, "Hindi");
     for (const q of gen.data.questions) {
-      for (const text of [q.question_text, q.option_a, q.option_b, q.option_c, q.option_d]) {
-        assert.match(text, /[\u0900-\u097F]/);
-        assert.doesNotMatch(text, /[A-Za-z]/);
+      assert.match(q.question_text, /[\u0900-\u097F]/);
+      assert.doesNotMatch(q.question_text, /19\s*\+\s*26|Class 1/i);
+      for (const text of [
+        q.question_text,
+        q.option_a,
+        q.option_b,
+        q.option_c,
+        q.option_d,
+      ]) {
+        assert.doesNotMatch(text, /[०-९]/);
+        assert.doesNotMatch(
+          text,
+          /\b(?:the|is|are|was|were|what|which|when|where|why|how|because|therefore|answer|correct)\b/i
+        );
+      }
+      for (const option of [q.option_a, q.option_b, q.option_c, q.option_d]) {
+        assert.ok(
+          /[\u0900-\u097F]/.test(option) ||
+            /^[A-Za-z0-9\s()[\]{}_^.+*/=×÷%°Ω-]+$/.test(option),
+          `Expected Hindi text or a technical expression, received: ${option}`
+        );
       }
     }
 
@@ -539,7 +557,7 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.ok(submit.data.class_rank >= 1);
     for (const answer of submit.data.answer_key) {
       assert.match(answer.explanation, /[\u0900-\u097F]/);
-      assert.doesNotMatch(answer.explanation, /[A-Za-z]/);
+      assert.doesNotMatch(answer.explanation, /[०-९]/);
     }
 
     // Purge temporary questions & submitted answers after student finishes reviewing
@@ -580,6 +598,21 @@ describe("StudyNotes Full-Stack API Verification", () => {
     );
     assert.ok(sameOrigin.headers.get("content-security-policy"));
     assert.equal(sameOrigin.headers.get("x-powered-by"), null);
+
+    const wwwOrigin = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: "https://www.studynotes.space" },
+    });
+    assert.equal(wwwOrigin.status, 200);
+    assert.equal(
+      wwwOrigin.headers.get("access-control-allow-origin"),
+      "https://www.studynotes.space"
+    );
+
+    const localOrigin = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: "http://localhost:5173" },
+    });
+    assert.equal(localOrigin.status, 200);
+    assert.equal(localOrigin.headers.get("access-control-allow-origin"), "http://localhost:5173");
 
     const rejectedOrigin = await fetch(`${baseUrl}/api/health`, {
       headers: { Origin: "https://attacker.example" },

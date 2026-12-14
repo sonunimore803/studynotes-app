@@ -149,7 +149,7 @@ const updateProfileSchema = z.object({
       message: "Phone number must be 10 to 15 digits",
     }),
   target_class: z.enum(VALID_CLASSES, { message: "Select a valid class (5th to 12th)" }),
-  medium: z.enum(["English", "Hindi"]).optional(),
+  medium: z.enum(["English", "Hindi"]),
 });
 
 router.put("/profile", async (req, res, next) => {
@@ -185,7 +185,7 @@ router.put("/profile", async (req, res, next) => {
         parsed.email,
         parsed.phone || null,
         parsed.target_class,
-        parsed.medium ?? req.user.medium ?? "English",
+        parsed.medium,
         now,
         req.user.id,
       ]

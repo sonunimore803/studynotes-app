@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+export function sanitizePlainText(value) {
+  return String(value || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function isStrongPassword(value) {
   return (
     typeof value === "string" &&
@@ -17,7 +25,8 @@ export const personNameSchema = z
   .trim()
   .min(2, "Name must be at least 2 characters")
   .max(100, "Name must be at most 100 characters")
-  .refine((value) => !/[<>\u0000-\u001F\u007F]/.test(value), "Name contains invalid characters");
+  .refine((value) => !/[<>]/.test(value), "Name contains invalid characters")
+  .transform((value) => sanitizePlainText(value));
 
 export const strongPasswordSchema = z
   .string()

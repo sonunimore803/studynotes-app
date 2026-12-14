@@ -32,7 +32,7 @@ export function AdminOverviewPage() {
       subtitle="Sales Revenue, Active Students & Marketing Source Attribution"
     >
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="sn-card p-5 h-28 animate-pulse" />
           ))}
@@ -40,7 +40,7 @@ export function AdminOverviewPage() {
       ) : (
         <div className="space-y-6">
           {/* KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
             <div className="sn-card p-5">
               <div className="flex items-center justify-between text-xs text-[#A8A29E]">
                 <span>Total Sales Revenue</span>
@@ -94,7 +94,7 @@ export function AdminOverviewPage() {
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 w-full">
             {/* Marketing Attribution Breakdown */}
             <div className="sn-card p-6 space-y-4">
               <div className="flex items-center gap-2 text-[#E6C25A] font-bold text-sm">

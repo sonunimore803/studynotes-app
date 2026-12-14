@@ -150,7 +150,7 @@ export function AdminTestsPage() {
       title="MCQ Test Builder"
       subtitle="Create & Manage Timed/Untimed Mock Tests with Answer Keys & Explanations"
     >
-      <div className="grid lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
         {/* Builder Form */}
         <form onSubmit={handleSave} className="lg:col-span-7 sn-card p-6 space-y-5">
           <div className="flex items-center justify-between">
@@ -169,7 +169,7 @@ export function AdminTestsPage() {
             )}
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
                 Class *
@@ -214,7 +214,7 @@ export function AdminTestsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
                 Duration (mins, 0=Untimed)
@@ -296,7 +296,7 @@ export function AdminTestsPage() {
                   className="sn-input text-sm"
                 />
 
-                <div className="grid sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="text"
                     required
@@ -331,7 +331,7 @@ export function AdminTestsPage() {
                   />
                 </div>
 
-                <div className="grid sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label className="block text-[11px] text-[#A8A29E] mb-1">
                       Correct Answer

@@ -25,6 +25,8 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginEmbedderPolicy: false,
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+      hsts: env.isProd ? { maxAge: 31536000, includeSubDomains: true, preload: true } : false,
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -68,6 +70,27 @@ export function createApp() {
   app.use("/api/payments/webhook", express.raw({ type: "application/json", limit: "2mb" }));
   app.use(express.json({ limit: "100kb" }));
   app.use(express.urlencoded({ extended: false, limit: "100kb", parameterLimit: 100 }));
+
+  app.use((req, res, next) => {
+    const sanitizeValue = (value) => {
+      if (typeof value === "string") {
+        return value.replace(/\0/g, "").replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "");
+      }
+      if (Array.isArray(value)) return value.map(sanitizeValue);
+      if (value && typeof value === "object" && !Buffer.isBuffer(value)) {
+        const out = {};
+        for (const [key, nested] of Object.entries(value)) {
+          out[key] = sanitizeValue(nested);
+        }
+        return out;
+      }
+      return value;
+    };
+    if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
+      req.body = sanitizeValue(req.body);
+    }
+    return next();
+  });
 
   app.get("/api/health", async (req, res) => {
     try {

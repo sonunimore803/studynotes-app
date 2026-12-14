@@ -12,6 +12,7 @@ const isProd = process.env.NODE_ENV === "production";
 
 const allowedOrigins = [
   "https://studynotes.space",
+  "https://www.studynotes.space",
   ...(!isProd
     ? [
         "http://localhost:5173",

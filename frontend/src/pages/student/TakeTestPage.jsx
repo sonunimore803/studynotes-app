@@ -220,7 +220,7 @@ export function TakeTestPage() {
       >
         <div className="space-y-6">
           <div className="sn-card p-6 border-[#D4AF37]/45 shadow-gold space-y-5">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 w-full">
               <div className="sn-card-inset p-4 text-center">
                 <div className="text-xs text-[#A8A29E]">Total Score</div>
                 <div className="text-xl sm:text-2xl font-extrabold text-[#E6C25A] mt-1">
@@ -323,7 +323,7 @@ export function TakeTestPage() {
                   )}
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
                   {["A", "B", "C", "D"].map((optKey) => {
                     const isRight = item.correct_option === optKey;
                     const isPicked = item.selected_option === optKey;
@@ -380,7 +380,7 @@ export function TakeTestPage() {
         </div>
       }
     >
-      <div className="grid lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
         <div className="lg:col-span-8 sn-card p-5 sm:p-7 flex flex-col justify-between space-y-6">
           {q ? (
             <div className="space-y-5">
@@ -483,7 +483,7 @@ export function TakeTestPage() {
         {/* Question Navigator Palette */}
         <div className="lg:col-span-4 sn-card p-5 space-y-4 h-fit">
           <h3 className="text-sm font-bold text-[#F5F3EF]">Question Palette</h3>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 sm:grid-cols-5 gap-2 w-full">
             {questions.map((item, idx) => {
               const isCurrent = idx === currentIndex;
               const isAnswered = Boolean(answers[String(item.id)]);

@@ -226,7 +226,7 @@ router.post("/generate", generateTestLimiter, async (req, res, next) => {
         title:
           (req.user.medium || "English") === "Hindi"
             ? "अध्याय आधारित बहुविकल्पीय परीक्षा"
-            : `${parsed.subject} â€” ${parsed.chapter_topic}`,
+            : `${parsed.subject} — ${parsed.chapter_topic}`,
         mode: parsed.mode,
         duration_minutes: durationMinutes,
         allow_untimed_mode: true,
@@ -277,7 +277,7 @@ router.get("/session/:sessionId/start", async (req, res, next) => {
         class_name: session.class_name,
         subject: session.subject,
         chapter_topic: session.chapter_topic,
-        title: `${session.subject} â€” ${session.chapter_topic}`,
+        title: `${session.subject} — ${session.chapter_topic}`,
         mode: session.mode,
         duration_minutes: session.duration_minutes,
         allow_untimed_mode: true,
@@ -355,7 +355,7 @@ router.post("/session/:sessionId/submit", async (req, res, next) => {
     const attemptedCount = correctCount + wrongCount;
     const accuracy = attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 1000) / 10 : 0;
     const nowIso = new Date().toISOString();
-    const title = `${session.subject} â€” ${session.chapter_topic}`;
+    const title = `${session.subject} — ${session.chapter_topic}`;
 
     const inserted = await db.get(
       `INSERT INTO test_attempts (

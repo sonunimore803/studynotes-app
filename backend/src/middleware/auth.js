@@ -114,6 +114,9 @@ export async function authenticate(req, res, next) {
     if (decoded.role !== user.role) {
       return res.status(401).json({ error: "Session role has changed. Please sign in again." });
     }
+    if (decoded.role !== "admin" && decoded.role !== "student") {
+      return res.status(401).json({ error: "Invalid session role" });
+    }
 
     req.user = user;
     req.auth = decoded;

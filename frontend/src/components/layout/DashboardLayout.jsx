@@ -21,6 +21,7 @@ import { usePublicSettings } from "../../context/SettingsContext";
 import { useToast } from "../../context/ToastContext";
 import { usePwaInstall } from "../../hooks/usePwaInstall";
 import { BrandLogo } from "../common/BrandLogo";
+import { ThemeToggle } from "../common/ThemeToggle";
 
 export function DashboardLayout({ children, title, subtitle, headerRight }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -143,7 +144,7 @@ export function DashboardLayout({ children, title, subtitle, headerRight }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#0B0A08] text-[#F5F3EF]">
+    <div className="min-h-screen flex bg-[#0B0A08] text-[#F5F3EF] w-full max-w-[100vw] overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-72 shrink-0 sticky top-0 h-screen">
         {SidebarContent}
@@ -171,31 +172,33 @@ export function DashboardLayout({ children, title, subtitle, headerRight }) {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 border-b border-[#D4AF37]/20 bg-[#0B0A08]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+      <div className="flex-1 min-w-0 flex flex-col overflow-x-hidden">
+        <header className="sticky top-0 z-30 border-b border-[#D4AF37]/20 bg-[#0B0A08]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3 w-full">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden rounded-xl bg-[#171512] border border-[#D4AF37]/30 p-2 text-[#E6C25A] hover:bg-[#1E1B16]"
-              aria-label="Open Navigation Drawer"
+              aria-label="Open navigation menu"
             >
-              <Menu className="h-5 w-5" />
+              <span className="sr-only">Open menu</span>
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-bold text-[#F5F3EF] truncate">{title}</h1>
               {subtitle && (
-                <p className="text-xs text-[#A8A29E] truncate">{subtitle}</p>
+                <p className="text-xs text-[#A8A29E] truncate hidden sm:block">{subtitle}</p>
               )}
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             {headerRight}
+            <ThemeToggle />
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto overflow-x-hidden">
           {children}
         </main>
       </div>

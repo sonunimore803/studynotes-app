@@ -301,7 +301,7 @@ export function AdminContentPage() {
 
   return (
     <DashboardLayout
-      title="Content Management â€” Handwritten Notes & PDFs"
+      title="Content Management — Handwritten Notes & PDFs"
       subtitle="Upload Scanned PDFs or Multiple Handwritten Photos (JPG/PNG) with Permanent Storage"
       headerRight={
         <div className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#171512] border border-[#D4AF37]/30 px-3 py-1.5 text-[11px] font-semibold text-[#E6C25A]">
@@ -319,7 +319,7 @@ export function AdminContentPage() {
         </div>
       }
     >
-      <div className="grid lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
         {/* Organized Handwritten Notes & Board Questions Upload Form */}
         <form onSubmit={handleSubmit} className="lg:col-span-5 sn-card p-5 sm:p-6 space-y-4 h-fit">
           <div className="flex items-center justify-between">
@@ -341,10 +341,10 @@ export function AdminContentPage() {
           </div>
 
           {/* Step 1: Class & Content Type */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
-                1. Select Class (5thâ€“12th) *
+                1. Select Class (5th-12th) *
               </label>
               <select
                 value={form.class_name}
@@ -418,7 +418,7 @@ export function AdminContentPage() {
           </div>
 
           {/* Step 3: Chapter Number & Title */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
                 Ch. No *
@@ -488,7 +488,7 @@ export function AdminContentPage() {
                 Mark as Free Sample / Demo Chapter
               </div>
               <p className="text-[#A8A29E] mt-0.5">
-                Lets unpaid students preview your handwriting quality before paying â‚¹49 (strictly
+                Lets unpaid students preview your handwriting quality before paying ₹49 (strictly
                 1 demo chapter per subject; automatically replaces any older demo in{" "}
                 <strong className="text-[#F5F3EF]">{form.subject || "this subject"}</strong>).
               </p>
@@ -499,7 +499,7 @@ export function AdminContentPage() {
           <div className="space-y-2.5">
             <label className="block text-xs font-semibold text-[#A8A29E]">
               {editingId
-                ? "Replace File (Optional â€” Scanned PDF or JPG/PNG Photos)"
+                ? "Replace File (Optional — Scanned PDF or JPG/PNG Photos)"
                 : "6. Upload Scanned PDF or Multiple Page Photos (JPG/PNG) *"}
             </label>
 
@@ -569,7 +569,7 @@ export function AdminContentPage() {
                       {selectedFiles[0].file.name}
                     </div>
                     <div className="text-[11px] text-[#A8A29E]">
-                      {formatBytes(selectedFiles[0].file.size)} â€¢ Scanned PDF
+                      {formatBytes(selectedFiles[0].file.size)} • Scanned PDF
                     </div>
                   </div>
                 </div>
@@ -587,7 +587,7 @@ export function AdminContentPage() {
               <div className="sn-card-inset p-3 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[#E6C25A]">
-                    {selectedFiles.length} Handwritten Page(s) â€¢ {formatBytes(totalUploadBytes)}
+                    {selectedFiles.length} Handwritten Page(s) • {formatBytes(totalUploadBytes)}
                   </span>
                   <button
                     type="button"
@@ -597,7 +597,7 @@ export function AdminContentPage() {
                     Clear All
                   </button>
                 </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
                   {selectedFiles.map((item, idx) => (
                     <div
                       key={item.id}
@@ -742,7 +742,7 @@ export function AdminContentPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                     <span className="text-[#E6C25A]">
-                      Class {n.class_name} â€¢ {n.medium || "English"} â€¢ {n.subject}
+                      Class {n.class_name} • {n.medium || "English"} • {n.subject}
                     </span>
                     <span className="rounded bg-[#171512] border border-[#D4AF37]/25 px-1.5 py-0.5 text-[#A8A29E]">
                       {n.content_type === "board_questions"
@@ -765,7 +765,7 @@ export function AdminContentPage() {
                     Ch.{n.chapter_number}: {n.title}
                   </div>
                   <div className="text-[11px] text-[#A8A29E] truncate">
-                    {n.chapter_title} â€¢ {n.page_count} page(s) â€¢ {formatBytes(n.file_size_bytes)} â€¢{" "}
+                    {n.chapter_title} • {n.page_count} page(s) • {formatBytes(n.file_size_bytes)} •{" "}
                     {n.storage_provider === "s3" ? "Cloud S3" : "Permanent DB"}
                   </div>
                 </div>

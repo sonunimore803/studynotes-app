@@ -82,7 +82,7 @@ export function AccountSecurityPage() {
       subtitle="Manage Your Student Profile, Password & Order History"
     >
       <div className="space-y-6 max-w-5xl">
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
           {/* Edit Profile */}
           <form onSubmit={handleSaveProfile} className="sn-card p-6 space-y-4">
             <div className="flex items-center gap-2 text-[#E6C25A] font-bold text-sm">
@@ -116,7 +116,7 @@ export function AccountSecurityPage() {
               />
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#A8A29E] mb-1.5">
                   Phone Number
@@ -249,9 +249,9 @@ export function AccountSecurityPage() {
                     <tr key={o.id}>
                       <td className="py-3 pr-4 font-bold text-[#F5F3EF]">Class {o.class_name}</td>
                       <td className="py-3 pr-4 text-[#E6C25A] font-semibold">
-                        â‚¹{o.final_amount_inr}
+                        ₹{o.final_amount_inr}
                       </td>
-                      <td className="py-3 pr-4 text-[#A8A29E]">{o.promo_code || "â€”"}</td>
+                      <td className="py-3 pr-4 text-[#A8A29E]">{o.promo_code || "—"}</td>
                       <td className="py-3 pr-4 text-xs text-[#A8A29E] font-mono">
                         {o.razorpay_payment_id || o.razorpay_order_id || `#${o.id}`}
                       </td>
