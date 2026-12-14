@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { KeyRound, Receipt, Save, User } from "lucide-react";
 import { apiRequest } from "../../api/client";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
@@ -145,7 +145,7 @@ export function AccountSecurityPage() {
               </div>
             </div>
 
-            <button type="submit" disabled={savingProfile} className="sn-btn-gold text-xs sm:text-sm">
+            <button type="submit"={savingProfile} className="sn-btn-gold text-xs sm:text-sm">
               <Save className="h-4 w-4" />
               {savingProfile ? "Saving..." : "Save Profile Changes"}
             </button>
@@ -203,7 +203,7 @@ export function AccountSecurityPage() {
               />
             </div>
 
-            <button type="submit" disabled={savingPass} className="sn-btn-gold text-xs sm:text-sm">
+            <button type="submit"={savingPass} className="sn-btn-gold text-xs sm:text-sm">
               <KeyRound className="h-4 w-4" />
               {savingPass ? "Updating..." : "Update Password"}
             </button>
@@ -235,9 +235,9 @@ export function AccountSecurityPage() {
                     <tr key={o.id}>
                       <td className="py-3 pr-4 font-bold text-[#F5F3EF]">Class {o.class_name}</td>
                       <td className="py-3 pr-4 text-[#E6C25A] font-semibold">
-                        ₹{o.final_amount_inr}
+                        â‚¹{o.final_amount_inr}
                       </td>
-                      <td className="py-3 pr-4 text-[#A8A29E]">{o.promo_code || "—"}</td>
+                      <td className="py-3 pr-4 text-[#A8A29E]">{o.promo_code || "â€”"}</td>
                       <td className="py-3 pr-4 text-xs text-[#A8A29E] font-mono">
                         {o.razorpay_payment_id || o.razorpay_order_id || `#${o.id}`}
                       </td>
@@ -268,3 +268,4 @@ export function AccountSecurityPage() {
     </DashboardLayout>
   );
 }
+

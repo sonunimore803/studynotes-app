@@ -1,4 +1,4 @@
-import { getDb } from "./connection.js";
+﻿import { getDb } from "./connection.js";
 
 export const VALID_CLASSES = ["5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 
@@ -504,6 +504,8 @@ async function initSqliteSchema(db) {
     }
   }
 
+  try { await db.exec("ALTER TABLE users ADD COLUMN medium TEXT DEFAULT 'English'"); } catch {}
+  try { await db.exec("ALTER TABLE notes ADD COLUMN medium TEXT DEFAULT 'English'"); } catch {}
   await db.exec("CREATE INDEX IF NOT EXISTS idx_attempts_class ON test_attempts(class_name, subject);");
 }
 
@@ -515,3 +517,4 @@ export async function initSchema() {
     await initSqliteSchema(db);
   }
 }
+

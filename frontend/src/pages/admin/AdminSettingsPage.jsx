@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Globe, KeyRound, Save, Settings } from "lucide-react";
 import { apiRequest } from "../../api/client";
 import { DashboardLayout } from "../../components/layout/DashboardLayout";
@@ -14,7 +14,7 @@ export function AdminSettingsPage() {
     support_phone: "+91 98765 43210",
     support_whatsapp: "919876543210",
     support_email: "support@studynotes.space",
-    support_hours: "Mon–Sat, 9:00 AM – 8:00 PM IST",
+    support_hours: "Monâ€“Sat, 9:00 AM â€“ 8:00 PM IST",
     hero_tagline: "",
   });
   const [deployment, setDeployment] = useState(null);
@@ -179,7 +179,7 @@ export function AdminSettingsPage() {
               />
             </div>
 
-            <button type="submit" disabled={saving} className="sn-btn-gold text-xs sm:text-sm">
+            <button type="submit"={saving} className="sn-btn-gold text-xs sm:text-sm">
               <Save className="h-4 w-4" />
               {saving ? "Saving..." : "Save App Settings"}
             </button>
@@ -237,7 +237,7 @@ export function AdminSettingsPage() {
                 />
               </div>
 
-              <button type="submit" disabled={savingPass} className="sn-btn-gold text-xs sm:text-sm">
+              <button type="submit"={savingPass} className="sn-btn-gold text-xs sm:text-sm">
                 <KeyRound className="h-4 w-4" />
                 {savingPass ? "Updating..." : "Change Admin Password"}
               </button>
@@ -287,3 +287,4 @@ export function AdminSettingsPage() {
     </DashboardLayout>
   );
 }
+

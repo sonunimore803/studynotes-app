@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Lock, Mail, Phone, Tag, User } from "lucide-react";
 import { apiRequest } from "../../api/client";
@@ -41,7 +41,7 @@ export function RegisterPage() {
       });
       setPromoStatus({
         ok: true,
-        text: `Valid code! Save ₹${data.discountAmount} on Class ${form.target_class} (Final: ₹${data.finalAmount})`,
+        text: `Valid code! Save â‚¹${data.discountAmount} on Class ${form.target_class} (Final: â‚¹${data.finalAmount})`,
       });
     } catch (err) {
       setPromoStatus({ ok: false, text: err.message });
@@ -81,7 +81,7 @@ export function RegisterPage() {
             Create Your StudyNotes Account
           </h1>
           <p className="text-xs text-center text-[#A8A29E] mt-1 mb-6">
-            1st-Time Student Onboarding • Select your class &amp; start studying
+            1st-Time Student Onboarding â€¢ Select your class &amp; start studying
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -247,3 +247,4 @@ export function RegisterPage() {
     </PublicLayout>
   );
 }
+

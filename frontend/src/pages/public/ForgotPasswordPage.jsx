@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, KeyRound, Lock, Mail } from "lucide-react";
 import { apiRequest } from "../../api/client";
@@ -94,14 +94,14 @@ export function ForgotPasswordPage() {
                   Registered Email or Phone Number
                 </label>
                 <div className="relative">
-                  <Mail className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  
                   <input
                     type="text"
                     required
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="student@example.com or 9811223344"
-                    className="sn-input pl-10"
+                    className="sn-input pl-4"
                   />
                 </div>
               </div>
@@ -124,7 +124,7 @@ export function ForgotPasswordPage() {
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                     placeholder="Enter 6-digit OTP"
-                    className="sn-input pl-10 tracking-[0.25em] font-bold"
+                    className="sn-input pl-4 tracking-[0.25em] font-bold"
                   />
                 </div>
               </div>
@@ -133,7 +133,7 @@ export function ForgotPasswordPage() {
                   New Password
                 </label>
                 <div className="relative">
-                  <Lock className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  
                   <input
                     type="password"
                     required
@@ -141,7 +141,7 @@ export function ForgotPasswordPage() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="sn-input pl-10"
+                    className="sn-input pl-4"
                   />
                 </div>
               </div>
@@ -164,3 +164,4 @@ export function ForgotPasswordPage() {
     </PublicLayout>
   );
 }
+

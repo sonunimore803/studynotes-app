@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -295,7 +295,7 @@ export function AdminContentPage() {
 
   return (
     <DashboardLayout
-      title="Content Management — Handwritten Notes & PDFs"
+      title="Content Management â€” Handwritten Notes & PDFs"
       subtitle="Upload Scanned PDFs or Multiple Handwritten Photos (JPG/PNG) with Permanent Storage"
       headerRight={
         <div className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#171512] border border-[#D4AF37]/30 px-3 py-1.5 text-[11px] font-semibold text-[#E6C25A]">
@@ -338,7 +338,7 @@ export function AdminContentPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
-                1. Select Class (5th–12th) *
+                1. Select Class (5thâ€“12th) *
               </label>
               <select
                 value={form.class_name}
@@ -469,7 +469,7 @@ export function AdminContentPage() {
                 Mark as Free Sample / Demo Chapter
               </div>
               <p className="text-[#A8A29E] mt-0.5">
-                Lets unpaid students preview your handwriting quality before paying ₹49 (strictly
+                Lets unpaid students preview your handwriting quality before paying â‚¹49 (strictly
                 1 demo chapter per subject; automatically replaces any older demo in{" "}
                 <strong className="text-[#F5F3EF]">{form.subject || "this subject"}</strong>).
               </p>
@@ -480,7 +480,7 @@ export function AdminContentPage() {
           <div className="space-y-2.5">
             <label className="block text-xs font-semibold text-[#A8A29E]">
               {editingId
-                ? "Replace File (Optional — Scanned PDF or JPG/PNG Photos)"
+                ? "Replace File (Optional â€” Scanned PDF or JPG/PNG Photos)"
                 : "6. Upload Scanned PDF or Multiple Page Photos (JPG/PNG) *"}
             </label>
 
@@ -550,7 +550,7 @@ export function AdminContentPage() {
                       {selectedFiles[0].file.name}
                     </div>
                     <div className="text-[11px] text-[#A8A29E]">
-                      {formatBytes(selectedFiles[0].file.size)} • Scanned PDF
+                      {formatBytes(selectedFiles[0].file.size)} â€¢ Scanned PDF
                     </div>
                   </div>
                 </div>
@@ -568,7 +568,7 @@ export function AdminContentPage() {
               <div className="sn-card-inset p-3 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-[#E6C25A]">
-                    {selectedFiles.length} Handwritten Page(s) • {formatBytes(totalUploadBytes)}
+                    {selectedFiles.length} Handwritten Page(s) â€¢ {formatBytes(totalUploadBytes)}
                   </span>
                   <button
                     type="button"
@@ -711,7 +711,7 @@ export function AdminContentPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                     <span className="text-[#E6C25A]">
-                      Class {n.class_name} • {n.subject}
+                      Class {n.class_name} â€¢ {n.subject}
                     </span>
                     <span className="rounded bg-[#171512] border border-[#D4AF37]/25 px-1.5 py-0.5 text-[#A8A29E]">
                       {n.content_type === "board_questions"
@@ -734,7 +734,7 @@ export function AdminContentPage() {
                     Ch.{n.chapter_number}: {n.title}
                   </div>
                   <div className="text-[11px] text-[#A8A29E] truncate">
-                    {n.chapter_title} • {n.page_count} page(s) • {formatBytes(n.file_size_bytes)} •{" "}
+                    {n.chapter_title} â€¢ {n.page_count} page(s) â€¢ {formatBytes(n.file_size_bytes)} â€¢{" "}
                     {n.storage_provider === "s3" ? "Cloud S3" : "Permanent DB"}
                   </div>
                 </div>
@@ -796,3 +796,4 @@ export function AdminContentPage() {
     </DashboardLayout>
   );
 }
+

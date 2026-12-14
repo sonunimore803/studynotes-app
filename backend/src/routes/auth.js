@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+﻿import crypto from "node:crypto";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
@@ -116,7 +116,7 @@ router.post("/register", authLimiter, async (req, res, next) => {
 
     const inserted = await db.get(
       `INSERT INTO users (full_name, email, phone, password_hash, role, target_class, heard_from, referral_code_used, onboarding_completed, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'student', ?, ?, ?, ?, 1, ?, ?)
+       VALUES (?, ?, ?, ?, 'student', ?, ?, ?, ?, ?, 1, ?, ?)
        RETURNING id`,
       [
         parsed.full_name,
@@ -360,3 +360,4 @@ router.post("/reset-password", otpLimiter, async (req, res, next) => {
 });
 
 export default router;
+

@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+﻿import crypto from "node:crypto";
 import { env } from "../config/env.js";
 
 function shuffleArray(arr) {
@@ -57,14 +57,14 @@ function decodeHtmlEntities(str) {
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&pi;/g, "π")
-    .replace(/&deg;/g, "°");
+    .replace(/&pi;/g, "Ï€")
+    .replace(/&deg;/g, "Â°");
 }
 
 // ============================================================================
 // 1. Optional LLM Integration (Gemini / OpenAI)
 // ============================================================================
-async function tryGenerateWithLLM({ className, subject, chapterTopic, count }) {
+async function tryGenerateWithLLM({ className, subject, chapterTopic, medium = "English", count }) {
   const prompt = `Generate exactly ${count} NCERT/CBSE board-standard Multiple Choice Questions (MCQs) in JSON array format for Class ${className}, Subject: ${subject}, Chapter/Topic: "${chapterTopic}".
 Each item in the JSON array MUST strictly have:
 - "question_text": string
@@ -229,7 +229,7 @@ async function tryFetchExternalQuizApi({ subject, count }) {
 // ============================================================================
 // 3. Built-in Smart Parametric + NCERT/Board Syllabus MCQ Generator
 // ============================================================================
-function generateParametricQuestions({ className, subject, chapterTopic, needed }) {
+function generateParametricQuestions({ className, subject, chapterTopic, medium = "English", needed }) {
   const clsNum = parseInt(String(className), 10) || 10;
   const sub = String(subject || "").toLowerCase();
   const topic = String(chapterTopic || "").toLowerCase();
@@ -245,7 +245,7 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           const sum = a * b;
           const opts = pickUniqueDistractors(sum, [sum + b, sum - a, a + b]);
           generated.push({
-            question_text: `Calculate the value of ${a} × ${b}:`,
+            question_text: `Calculate the value of ${a} Ã— ${b}:`,
             ...opts,
             explanation: `Multiplying ${a} by ${b} gives ${sum}.`,
           });
@@ -257,7 +257,7 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           generated.push({
             question_text: `What is ${pct}% of ${base}?`,
             ...opts,
-            explanation: `${pct}% of ${base} = (${pct}/100) × ${base} = ${ans}.`,
+            explanation: `${pct}% of ${base} = (${pct}/100) Ã— ${base} = ${ans}.`,
           });
         } else if (variant === 2) {
           const l = randInt(7, 22);
@@ -267,7 +267,7 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           generated.push({
             question_text: `A rectangle has length ${l} cm and breadth ${w} cm. What is its perimeter?`,
             ...opts,
-            explanation: `Perimeter of rectangle = 2 × (length + breadth) = 2 × (${l} + ${w}) = ${perim} cm.`,
+            explanation: `Perimeter of rectangle = 2 Ã— (length + breadth) = 2 Ã— (${l} + ${w}) = ${perim} cm.`,
           });
         } else {
           const x = randInt(3, 14);
@@ -277,7 +277,7 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           generated.push({
             question_text: `Solve for x: 2x + ${c} = ${rhs}`,
             ...opts,
-            explanation: `2x = ${rhs} − ${c} = ${2 * x}, therefore x = ${x}.`,
+            explanation: `2x = ${rhs} âˆ’ ${c} = ${2 * x}, therefore x = ${x}.`,
           });
         }
       } else if (clsNum <= 10) {
@@ -294,9 +294,9 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           const k = r * r;
           const opts = pickUniqueDistractors(k, [k + r, b, r * 2 + 1]);
           generated.push({
-            question_text: `For what value of k does the quadratic equation x² + ${b}x + k = 0 have two equal real roots?`,
+            question_text: `For what value of k does the quadratic equation xÂ² + ${b}x + k = 0 have two equal real roots?`,
             ...opts,
-            explanation: `For equal roots, Discriminant D = b² − 4ac = 0 => (${b})² − 4(1)(k) = 0 => k = ${b * b}/4 = ${k}.`,
+            explanation: `For equal roots, Discriminant D = bÂ² âˆ’ 4ac = 0 => (${b})Â² âˆ’ 4(1)(k) = 0 => k = ${b * b}/4 = ${k}.`,
           });
         } else if (variant === 1) {
           // HCF & LCM identity
@@ -310,7 +310,7 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           generated.push({
             question_text: `If HCF(${a}, ${b}) = ${g}, what is LCM(${a}, ${b})?`,
             ...opts,
-            explanation: `Using HCF(a,b) × LCM(a,b) = a × b: LCM = (${a} × ${b}) / ${g} = ${lcm}.`,
+            explanation: `Using HCF(a,b) Ã— LCM(a,b) = a Ã— b: LCM = (${a} Ã— ${b}) / ${g} = ${lcm}.`,
           });
         } else if (variant === 2) {
           // Arithmetic Progression nth term
@@ -322,14 +322,14 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           generated.push({
             question_text: `Find the ${n}th term of the AP: ${a}, ${a + d}, ${a + 2 * d}, ...`,
             ...opts,
-            explanation: `Using aₙ = a + (n − 1)d: a_${n} = ${a} + (${n} − 1)×${d} = ${an}.`,
+            explanation: `Using aâ‚™ = a + (n âˆ’ 1)d: a_${n} = ${a} + (${n} âˆ’ 1)Ã—${d} = ${an}.`,
           });
         } else if (variant === 3) {
           const deg = [30, 45, 60][randInt(0, 2)];
           const mapping = {
-            30: { q: "sin 30° + cos 60°", ans: "1", wrongs: ["1/2", "√3", "0"] },
-            45: { q: "sin² 45° + cos² 45°", ans: "1", wrongs: ["1/2", "2", "√2"] },
-            60: { q: "tan² 60° − sec² 60°", ans: "−1", wrongs: ["1", "0", "3"] },
+            30: { q: "sin 30Â° + cos 60Â°", ans: "1", wrongs: ["1/2", "âˆš3", "0"] },
+            45: { q: "sinÂ² 45Â° + cosÂ² 45Â°", ans: "1", wrongs: ["1/2", "2", "âˆš2"] },
+            60: { q: "tanÂ² 60Â° âˆ’ secÂ² 60Â°", ans: "âˆ’1", wrongs: ["1", "0", "3"] },
           }[deg];
           const opts = pickUniqueDistractors(mapping.ans, mapping.wrongs);
           generated.push({
@@ -350,7 +350,7 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           generated.push({
             question_text: `What is the distance of point P(${x}, ${y}) from the origin (0, 0)?`,
             ...opts,
-            explanation: `Distance = √(x² + y²) = √(${x}² + ${y}²) = √${x * x + y * y} = ${dist} units.`,
+            explanation: `Distance = âˆš(xÂ² + yÂ²) = âˆš(${x}Â² + ${y}Â²) = âˆš${x * x + y * y} = ${dist} units.`,
           });
         }
       } else {
@@ -364,9 +364,9 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           const det = a * d - b * c;
           const opts = pickUniqueDistractors(det, [a * d + b * c, a + d, det + 3]);
           generated.push({
-            question_text: `Evaluate the 2×2 determinant | [${a}, ${b}] ; [${c}, ${d}] |:`,
+            question_text: `Evaluate the 2Ã—2 determinant | [${a}, ${b}] ; [${c}, ${d}] |:`,
             ...opts,
-            explanation: `det = (${a} × ${d}) − (${b} × ${c}) = ${a * d} − ${b * c} = ${det}.`,
+            explanation: `det = (${a} Ã— ${d}) âˆ’ (${b} Ã— ${c}) = ${a * d} âˆ’ ${b * c} = ${det}.`,
           });
         } else if (variant === 1) {
           const k = randInt(2, 6);
@@ -383,9 +383,9 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
           const r = randInt(2, 6);
           const opts = pickUniqueDistractors(r * r, [2 * r, r, r * r + 1]);
           generated.push({
-            question_text: `If vector a = ${r}î + 0ĵ + 0k̂, what is |a|²?`,
+            question_text: `If vector a = ${r}iÌ‚ + 0jÌ‚ + 0kÌ‚, what is |a|Â²?`,
             ...opts,
-            explanation: `|a| = ${r}, so |a|² = ${r * r}.`,
+            explanation: `|a| = ${r}, so |a|Â² = ${r * r}.`,
           });
         }
       }
@@ -397,9 +397,9 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
         const V = I * R;
         const opts = pickUniqueDistractors(`${V} V`, [`${R + I} V`, `${Math.round(R / I)} V`, `${V + 4} V`]);
         generated.push({
-          question_text: `A current of ${I} A flows through a resistor of ${R} Ω. Calculate the potential difference across it.`,
+          question_text: `A current of ${I} A flows through a resistor of ${R} Î©. Calculate the potential difference across it.`,
           ...opts,
-          explanation: `By Ohm's Law, V = I × R = ${I} × ${R} = ${V} V.`,
+          explanation: `By Ohm's Law, V = I Ã— R = ${I} Ã— ${R} = ${V} V.`,
         });
       } else if (variant === 1) {
         const m = randInt(2, 10);
@@ -407,14 +407,14 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
         const F = m * a;
         const opts = pickUniqueDistractors(`${F} N`, [`${m + a} N`, `${F + 5} N`, `${Math.max(1, m - a)} N`]);
         generated.push({
-          question_text: `What net force is required to accelerate a ${m} kg body at ${a} m/s²?`,
+          question_text: `What net force is required to accelerate a ${m} kg body at ${a} m/sÂ²?`,
           ...opts,
-          explanation: `Using Newton's Second Law, F = m × a = ${m} × ${a} = ${F} N.`,
+          explanation: `Using Newton's Second Law, F = m Ã— a = ${m} Ã— ${a} = ${F} N.`,
         });
       } else {
         const f = randInt(10, 30);
         const P = Number((100 / f).toFixed(2));
-        const opts = pickUniqueDistractors(`+${P} D`, [`−${P} D`, `+${f} D`, `+${(P * 2).toFixed(2)} D`]);
+        const opts = pickUniqueDistractors(`+${P} D`, [`âˆ’${P} D`, `+${f} D`, `+${(P * 2).toFixed(2)} D`]);
         generated.push({
           question_text: `Find the power of a convex lens having focal length +${f} cm:`,
           ...opts,
@@ -429,63 +429,63 @@ function generateParametricQuestions({ className, subject, chapterTopic, needed 
 
 const SYLLABUS_MCQ_BANK = [
   // Maths 5-8
-  { minCls: 5, maxCls: 8, sub: "math", tags: ["number", "place", "fraction", "rational"], q: "Which number is the multiplicative identity for all rational numbers?", a: "1", w: ["0", "−1", "10"], exp: "Multiplying any number by 1 keeps its value unchanged." },
-  { minCls: 5, maxCls: 8, sub: "math", tags: ["rational", "inverse"], q: "What is the additive inverse of −7/9?", a: "7/9", w: ["−9/7", "9/7", "0"], exp: "−7/9 + 7/9 = 0, so 7/9 is the additive inverse." },
-  { minCls: 5, maxCls: 8, sub: "math", tags: ["geometry", "triangle", "angle"], q: "The sum of all interior angles of a quadrilateral is always:", a: "360°", w: ["180°", "270°", "540°"], exp: "A quadrilateral can be split into two triangles: 2 × 180° = 360°." },
-  { minCls: 5, maxCls: 8, sub: "math", tags: ["fraction", "ratio", "number"], q: "How many lakhs make 1 million in the International system?", a: "10 lakhs", w: ["100 lakhs", "1 lakh", "1000 lakhs"], exp: "1 million = 1,000,000 = 10 × 1,00,000 = 10 lakhs." },
+  { minCls: 5, maxCls: 8, sub: "math", tags: ["number", "place", "fraction", "rational"], q: "Which number is the multiplicative identity for all rational numbers?", a: "1", w: ["0", "âˆ’1", "10"], exp: "Multiplying any number by 1 keeps its value unchanged." },
+  { minCls: 5, maxCls: 8, sub: "math", tags: ["rational", "inverse"], q: "What is the additive inverse of âˆ’7/9?", a: "7/9", w: ["âˆ’9/7", "9/7", "0"], exp: "âˆ’7/9 + 7/9 = 0, so 7/9 is the additive inverse." },
+  { minCls: 5, maxCls: 8, sub: "math", tags: ["geometry", "triangle", "angle"], q: "The sum of all interior angles of a quadrilateral is always:", a: "360Â°", w: ["180Â°", "270Â°", "540Â°"], exp: "A quadrilateral can be split into two triangles: 2 Ã— 180Â° = 360Â°." },
+  { minCls: 5, maxCls: 8, sub: "math", tags: ["fraction", "ratio", "number"], q: "How many lakhs make 1 million in the International system?", a: "10 lakhs", w: ["100 lakhs", "1 lakh", "1000 lakhs"], exp: "1 million = 1,000,000 = 10 Ã— 1,00,000 = 10 lakhs." },
   { minCls: 5, maxCls: 8, sub: "math", tags: ["algebra", "equation"], q: "An equation with highest power of variable equal to 1 is called:", a: "Linear equation", w: ["Quadratic equation", "Cubic equation", "Constant"], exp: "Degree 1 equations are linear equations." },
-  { minCls: 5, maxCls: 8, sub: "math", tags: ["mensuration", "area"], q: "Area of a triangle with base b and height h is:", a: "(1/2) × b × h", w: ["b × h", "2 × (b + h)", "b² × h"], exp: "Standard triangle area formula is ½ × base × height." },
+  { minCls: 5, maxCls: 8, sub: "math", tags: ["mensuration", "area"], q: "Area of a triangle with base b and height h is:", a: "(1/2) Ã— b Ã— h", w: ["b Ã— h", "2 Ã— (b + h)", "bÂ² Ã— h"], exp: "Standard triangle area formula is Â½ Ã— base Ã— height." },
 
   // Science 5-8
   { minCls: 5, maxCls: 8, sub: "science", tags: ["food", "nutrition", "plant"], q: "Which reagent turns blue-black in the presence of starch?", a: "Dilute iodine solution", w: ["Benedict's solution", "Lime water", "Phenolphthalein"], exp: "Iodine reacts with starch to produce a deep blue-black colour." },
-  { minCls: 5, maxCls: 8, sub: "science", tags: ["plant", "nutrition", "photosynthesis"], q: "Which gas is released as a by-product during photosynthesis?", a: "Oxygen (O₂)", w: ["Carbon dioxide", "Nitrogen", "Methane"], exp: "Plants absorb CO₂ and release O₂ during photosynthesis." },
+  { minCls: 5, maxCls: 8, sub: "science", tags: ["plant", "nutrition", "photosynthesis"], q: "Which gas is released as a by-product during photosynthesis?", a: "Oxygen (Oâ‚‚)", w: ["Carbon dioxide", "Nitrogen", "Methane"], exp: "Plants absorb COâ‚‚ and release Oâ‚‚ during photosynthesis." },
   { minCls: 5, maxCls: 8, sub: "science", tags: ["food", "vitamin", "deficiency"], q: "Deficiency of Vitamin C causes which disease?", a: "Scurvy", w: ["Rickets", "Goitre", "Beriberi"], exp: "Lack of Vitamin C leads to bleeding gums (Scurvy)." },
   { minCls: 5, maxCls: 8, sub: "science", tags: ["microorganism", "nitrogen"], q: "Which bacterium fixes atmospheric nitrogen in root nodules of legumes?", a: "Rhizobium", w: ["Lactobacillus", "Amoeba", "Penicillium"], exp: "Rhizobium lives symbiotically in leguminous roots." },
-  { minCls: 5, maxCls: 8, sub: "science", tags: ["force", "pressure"], q: "The SI unit of pressure is:", a: "Pascal (N/m²)", w: ["Newton", "Joule", "Watt"], exp: "Pressure = Force / Area, measured in Pascals (N/m²)." },
+  { minCls: 5, maxCls: 8, sub: "science", tags: ["force", "pressure"], q: "The SI unit of pressure is:", a: "Pascal (N/mÂ²)", w: ["Newton", "Joule", "Watt"], exp: "Pressure = Force / Area, measured in Pascals (N/mÂ²)." },
   { minCls: 5, maxCls: 8, sub: "science", tags: ["light", "sound"], q: "Sound cannot travel through:", a: "Vacuum", w: ["Steel", "Water", "Air"], exp: "Sound is a mechanical wave requiring a material medium." },
 
   // Maths 9-10
-  { minCls: 9, maxCls: 10, sub: "math", tags: ["real", "number", "euclid"], q: "A number ending with digit 0 must always have which prime factors?", a: "2 and 5", w: ["2 and 3", "3 and 5", "5 and 7"], exp: "10 = 2 × 5, so both 2 and 5 must appear in its prime factorisation." },
+  { minCls: 9, maxCls: 10, sub: "math", tags: ["real", "number", "euclid"], q: "A number ending with digit 0 must always have which prime factors?", a: "2 and 5", w: ["2 and 3", "3 and 5", "5 and 7"], exp: "10 = 2 Ã— 5, so both 2 and 5 must appear in its prime factorisation." },
   { minCls: 9, maxCls: 10, sub: "math", tags: ["real", "irrational"], q: "The product of a non-zero rational number and an irrational number is:", a: "Always irrational", w: ["Always rational", "Zero", "Always an integer"], exp: "Multiplying a non-zero rational with an irrational always yields an irrational number." },
-  { minCls: 9, maxCls: 10, sub: "math", tags: ["quadratic", "polynomial"], q: "If the discriminant D = b² − 4ac of a quadratic equation is negative (D < 0), the roots are:", a: "No real roots", w: ["Two equal real roots", "Two distinct real roots", "Always integers"], exp: "Negative D makes √D imaginary, yielding no real roots." },
-  { minCls: 9, maxCls: 10, sub: "math", tags: ["polynomial", "quadratic"], q: "If α and β are zeroes of ax² + bx + c = 0, then α + β equals:", a: "−b/a", w: ["c/a", "b/a", "−c/a"], exp: "By Vieta's relation, sum of zeroes α + β = −b/a and αβ = c/a." },
-  { minCls: 9, maxCls: 10, sub: "math", tags: ["trig", "triangle"], q: "Which trigonometric identity holds true for all θ?", a: "sin²θ + cos²θ = 1", w: ["sin²θ − cos²θ = 1", "tan²θ + sec²θ = 1", "sin θ + cos θ = 1"], exp: "Pythagorean identity: sin²θ + cos²θ = 1." },
+  { minCls: 9, maxCls: 10, sub: "math", tags: ["quadratic", "polynomial"], q: "If the discriminant D = bÂ² âˆ’ 4ac of a quadratic equation is negative (D < 0), the roots are:", a: "No real roots", w: ["Two equal real roots", "Two distinct real roots", "Always integers"], exp: "Negative D makes âˆšD imaginary, yielding no real roots." },
+  { minCls: 9, maxCls: 10, sub: "math", tags: ["polynomial", "quadratic"], q: "If Î± and Î² are zeroes of axÂ² + bx + c = 0, then Î± + Î² equals:", a: "âˆ’b/a", w: ["c/a", "b/a", "âˆ’c/a"], exp: "By Vieta's relation, sum of zeroes Î± + Î² = âˆ’b/a and Î±Î² = c/a." },
+  { minCls: 9, maxCls: 10, sub: "math", tags: ["trig", "triangle"], q: "Which trigonometric identity holds true for all Î¸?", a: "sinÂ²Î¸ + cosÂ²Î¸ = 1", w: ["sinÂ²Î¸ âˆ’ cosÂ²Î¸ = 1", "tanÂ²Î¸ + secÂ²Î¸ = 1", "sin Î¸ + cos Î¸ = 1"], exp: "Pythagorean identity: sinÂ²Î¸ + cosÂ²Î¸ = 1." },
   { minCls: 9, maxCls: 10, sub: "math", tags: ["circle", "tangent"], q: "How many tangents can be drawn from an external point to a circle?", a: "2", w: ["1", "Infinitely many", "0"], exp: "Exactly two tangents of equal length can be drawn from an external point." },
   { minCls: 9, maxCls: 10, sub: "math", tags: ["probability"], q: "The sum of probabilities of all elementary events of an experiment is:", a: "1", w: ["0", "0.5", "Depends on sample size"], exp: "Total probability across all mutually exclusive outcomes equals 1." },
-  { minCls: 9, maxCls: 10, sub: "math", tags: ["linear", "equation"], q: "A pair of linear equations a₁x + b₁y + c₁ = 0 and a₂x + b₂y + c₂ = 0 has infinitely many solutions when:", a: "a₁/a₂ = b₁/b₂ = c₁/c₂", w: ["a₁/a₂ ≠ b₁/b₂", "a₁/a₂ = b₁/b₂ ≠ c₁/c₂", "a₁a₂ + b₁b₂ = 0"], exp: "Coincident lines share all points when all three ratios are equal." },
+  { minCls: 9, maxCls: 10, sub: "math", tags: ["linear", "equation"], q: "A pair of linear equations aâ‚x + bâ‚y + câ‚ = 0 and aâ‚‚x + bâ‚‚y + câ‚‚ = 0 has infinitely many solutions when:", a: "aâ‚/aâ‚‚ = bâ‚/bâ‚‚ = câ‚/câ‚‚", w: ["aâ‚/aâ‚‚ â‰  bâ‚/bâ‚‚", "aâ‚/aâ‚‚ = bâ‚/bâ‚‚ â‰  câ‚/câ‚‚", "aâ‚aâ‚‚ + bâ‚bâ‚‚ = 0"], exp: "Coincident lines share all points when all three ratios are equal." },
 
   // Science 9-10
-  { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "reaction", "redox"], q: "Heating green ferrous sulphate crystals yields which reddish-brown solid?", a: "Fe₂O₃", w: ["FeO", "FeS", "Fe(OH)₃"], exp: "2FeSO₄ → Fe₂O₃ (reddish-brown) + SO₂ + SO₃." },
+  { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "reaction", "redox"], q: "Heating green ferrous sulphate crystals yields which reddish-brown solid?", a: "Feâ‚‚Oâ‚ƒ", w: ["FeO", "FeS", "Fe(OH)â‚ƒ"], exp: "2FeSOâ‚„ â†’ Feâ‚‚Oâ‚ƒ (reddish-brown) + SOâ‚‚ + SOâ‚ƒ." },
   { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "rancidity"], q: "Which gas is flushed inside chips packets to prevent oxidation?", a: "Nitrogen", w: ["Oxygen", "Hydrogen", "Chlorine"], exp: "Nitrogen is unreactive and prevents rancidity." },
-  { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "acid", "base"], q: "What is the pH value of pure neutral water at 25°C?", a: "7", w: ["0", "5.5", "14"], exp: "Neutral solutions have pH = 7; <7 is acidic and >7 is basic." },
-  { minCls: 9, maxCls: 10, sub: "science", tags: ["matter", "evaporation"], q: "100°C on the Kelvin temperature scale equals:", a: "373 K", w: ["173 K", "273 K", "100 K"], exp: "K = °C + 273 => 100 + 273 = 373 K." },
+  { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "acid", "base"], q: "What is the pH value of pure neutral water at 25Â°C?", a: "7", w: ["0", "5.5", "14"], exp: "Neutral solutions have pH = 7; <7 is acidic and >7 is basic." },
+  { minCls: 9, maxCls: 10, sub: "science", tags: ["matter", "evaporation"], q: "100Â°C on the Kelvin temperature scale equals:", a: "373 K", w: ["173 K", "273 K", "100 K"], exp: "K = Â°C + 273 => 100 + 273 = 373 K." },
   { minCls: 9, maxCls: 10, sub: "science", tags: ["light", "mirror", "lens"], q: "Which mirror is always used as a rear-view mirror in vehicles?", a: "Convex mirror", w: ["Concave mirror", "Plane mirror", "Parabolic mirror"], exp: "Convex mirrors give an erect, diminished image with a wider field of view." },
-  { minCls: 9, maxCls: 10, sub: "science", tags: ["electricity", "ohm"], q: "The commercial unit of electrical energy (1 kWh) equals:", a: "3.6 × 10⁶ J", w: ["3.6 × 10³ J", "1000 J", "3600 J"], exp: "1 kWh = 1000 W × 3600 s = 3.6 × 10⁶ Joules." },
-  { minCls: 9, maxCls: 10, sub: "science", tags: ["life", "biology", "respiration"], q: "The breakdown of pyruvate to give CO₂, water and energy takes place in:", a: "Mitochondria", w: ["Cytoplasm", "Chloroplast", "Nucleus"], exp: "Aerobic respiration occurs inside mitochondria." },
-  { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "precipitate"], q: "The white precipitate formed when BaCl₂ reacts with Na₂SO₄ is:", a: "BaSO₄", w: ["NaCl", "Ba(OH)₂", "Na₂S"], exp: "Double displacement forms insoluble white Barium Sulphate (BaSO₄)." },
+  { minCls: 9, maxCls: 10, sub: "science", tags: ["electricity", "ohm"], q: "The commercial unit of electrical energy (1 kWh) equals:", a: "3.6 Ã— 10â¶ J", w: ["3.6 Ã— 10Â³ J", "1000 J", "3600 J"], exp: "1 kWh = 1000 W Ã— 3600 s = 3.6 Ã— 10â¶ Joules." },
+  { minCls: 9, maxCls: 10, sub: "science", tags: ["life", "biology", "respiration"], q: "The breakdown of pyruvate to give COâ‚‚, water and energy takes place in:", a: "Mitochondria", w: ["Cytoplasm", "Chloroplast", "Nucleus"], exp: "Aerobic respiration occurs inside mitochondria." },
+  { minCls: 9, maxCls: 10, sub: "science", tags: ["chemical", "precipitate"], q: "The white precipitate formed when BaClâ‚‚ reacts with Naâ‚‚SOâ‚„ is:", a: "BaSOâ‚„", w: ["NaCl", "Ba(OH)â‚‚", "Naâ‚‚S"], exp: "Double displacement forms insoluble white Barium Sulphate (BaSOâ‚„)." },
 
   // Social Science 8-10
   { minCls: 8, maxCls: 10, sub: "social", tags: ["nationalism", "europe", "history"], q: "Who hosted the Congress of Vienna in 1815?", a: "Duke Metternich", w: ["Giuseppe Mazzini", "Otto von Bismarck", "Napoleon Bonaparte"], exp: "Austrian Chancellor Duke Metternich hosted the Treaty of Vienna (1815)." },
   { minCls: 8, maxCls: 10, sub: "social", tags: ["nationalism", "europe", "napoleon"], q: "In which year was the Napoleonic Civil Code introduced?", a: "1804", w: ["1789", "1815", "1848"], exp: "The Civil Code of 1804 abolished birth-based privileges." },
   { minCls: 8, maxCls: 10, sub: "social", tags: ["nationalism", "germany"], q: "Who was the chief architect of German Unification (1871)?", a: "Otto von Bismarck", w: ["Garibaldi", "Count Cavour", "Kaiser William II"], exp: "Prussian Chief Minister Bismarck led German unification." },
-  { minCls: 8, maxCls: 10, sub: "social", tags: ["india", "gandhi", "history"], q: "In which year did the Non-Cooperation Movement begin in India?", a: "1921", w: ["1915", "1930", "1942"], exp: "The Non-Cooperation–Khilafat Movement began in January 1921." },
+  { minCls: 8, maxCls: 10, sub: "social", tags: ["india", "gandhi", "history"], q: "In which year did the Non-Cooperation Movement begin in India?", a: "1921", w: ["1915", "1930", "1942"], exp: "The Non-Cooperationâ€“Khilafat Movement began in January 1921." },
   { minCls: 8, maxCls: 10, sub: "social", tags: ["economics", "money", "credit"], q: "In India, who issues currency notes on behalf of the Central Government?", a: "Reserve Bank of India (RBI)", w: ["State Bank of India", "NITI Aayog", "SEBI"], exp: "RBI has the sole legal authority to issue currency notes in India." },
   { minCls: 8, maxCls: 10, sub: "social", tags: ["geography", "soil", "resource"], q: "Black soil (Regur soil) is most suitable for growing which crop?", a: "Cotton", w: ["Tea", "Rice", "Jute"], exp: "Deccan trap black soil retains moisture and is ideal for cotton." },
   { minCls: 8, maxCls: 10, sub: "social", tags: ["civics", "power", "democracy"], q: "A system where power is divided between central and state governments is called:", a: "Federalism", w: ["Unitary rule", "Dictatorship", "Monarchy"], exp: "Federalism shares constitutional authority across tiers of government." },
 
   // Physics 11-12
-  { minCls: 11, maxCls: 12, sub: "physics", tags: ["electrostatics", "charge", "gauss"], q: "The SI unit of electric flux is:", a: "N·m²/C", w: ["N/C", "C/m²", "J/C"], exp: "Flux Φ = E·A has units (N/C)·m² = N·m²/C." },
-  { minCls: 11, maxCls: 12, sub: "physics", tags: ["electrostatics", "gauss", "shell"], q: "Inside a uniformly charged thin spherical shell, the electric field is:", a: "Zero", w: ["kq/r²", "kq/R²", "Infinite"], exp: "By Gauss's law, a Gaussian sphere inside encloses zero charge (q_enc = 0)." },
-  { minCls: 11, maxCls: 12, sub: "physics", tags: ["dipole", "electrostatics"], q: "Torque on an electric dipole p in a uniform electric field E is:", a: "p × E (pE sinθ)", w: ["p · E (pE cosθ)", "Zero always", "qE"], exp: "Torque τ = pE sinθ tends to align the dipole with E." },
-  { minCls: 11, maxCls: 12, sub: "physics", tags: ["units", "dimension"], q: "What is the dimensional formula of Force?", a: "[M¹ L¹ T⁻²]", w: ["[M¹ L² T⁻²]", "[M¹ L¹ T⁻¹]", "[M⁰ L¹ T⁻²]"], exp: "Force = mass × acceleration => [M][L T⁻²] = [M¹L¹T⁻²]." },
+  { minCls: 11, maxCls: 12, sub: "physics", tags: ["electrostatics", "charge", "gauss"], q: "The SI unit of electric flux is:", a: "NÂ·mÂ²/C", w: ["N/C", "C/mÂ²", "J/C"], exp: "Flux Î¦ = EÂ·A has units (N/C)Â·mÂ² = NÂ·mÂ²/C." },
+  { minCls: 11, maxCls: 12, sub: "physics", tags: ["electrostatics", "gauss", "shell"], q: "Inside a uniformly charged thin spherical shell, the electric field is:", a: "Zero", w: ["kq/rÂ²", "kq/RÂ²", "Infinite"], exp: "By Gauss's law, a Gaussian sphere inside encloses zero charge (q_enc = 0)." },
+  { minCls: 11, maxCls: 12, sub: "physics", tags: ["dipole", "electrostatics"], q: "Torque on an electric dipole p in a uniform electric field E is:", a: "p Ã— E (pE sinÎ¸)", w: ["p Â· E (pE cosÎ¸)", "Zero always", "qE"], exp: "Torque Ï„ = pE sinÎ¸ tends to align the dipole with E." },
+  { minCls: 11, maxCls: 12, sub: "physics", tags: ["units", "dimension"], q: "What is the dimensional formula of Force?", a: "[MÂ¹ LÂ¹ Tâ»Â²]", w: ["[MÂ¹ LÂ² Tâ»Â²]", "[MÂ¹ LÂ¹ Tâ»Â¹]", "[Mâ° LÂ¹ Tâ»Â²]"], exp: "Force = mass Ã— acceleration => [M][L Tâ»Â²] = [MÂ¹LÂ¹Tâ»Â²]." },
   { minCls: 11, maxCls: 12, sub: "physics", tags: ["optics", "wave"], q: "Splitting of white light into seven constituent colours is called:", a: "Dispersion", w: ["Diffraction", "Polarisation", "Interference"], exp: "Dispersion occurs because refractive index varies with wavelength." },
   { minCls: 11, maxCls: 12, sub: "physics", tags: ["current", "kirchhoff"], q: "Kirchhoff's Junction Rule (First Law) is based on conservation of:", a: "Electric Charge", w: ["Energy", "Momentum", "Mass"], exp: "Total current entering a junction equals total current leaving it (charge conservation)." },
 
   // Chemistry 11-12
   { minCls: 11, maxCls: 12, sub: "chem", tags: ["solution", "colligative", "raoult"], q: "Which colligative property is preferred to determine molar mass of polymers/proteins?", a: "Osmotic pressure", w: ["Elevation in boiling point", "Depression in freezing point", "Lowering of vapour pressure"], exp: "Osmotic pressure gives measurable magnitude even at room temperature for dilute macromolecular solutions." },
-  { minCls: 11, maxCls: 12, sub: "chem", tags: ["solution", "raoult", "henry"], q: "According to Henry's Law, solubility of a gas in a liquid increases when:", a: "Partial pressure increases", w: ["Temperature increases sharply", "Pressure decreases", "Molar mass drops to zero"], exp: "p = K_H · x: higher gas pressure raises mole fraction dissolved." },
-  { minCls: 11, maxCls: 12, sub: "chem", tags: ["mole", "avogadro"], q: "How many particles are present in 1 mole of any substance?", a: "6.022 × 10²³", w: ["6.022 × 10²²", "3.011 × 10²³", "1.602 × 10⁻¹⁹"], exp: "Avogadro's constant N_A = 6.022 × 10²³ mol⁻¹." },
-  { minCls: 11, maxCls: 12, sub: "chem", tags: ["kinetics", "rate"], q: "For a first-order reaction, half-life t₁/₂ is:", a: "Independent of initial concentration", w: ["Directly proportional to [R]₀", "Inversely proportional to [R]₀", "Always zero"], exp: "For 1st order: t₁/₂ = 0.693 / k, independent of [R]₀." },
+  { minCls: 11, maxCls: 12, sub: "chem", tags: ["solution", "raoult", "henry"], q: "According to Henry's Law, solubility of a gas in a liquid increases when:", a: "Partial pressure increases", w: ["Temperature increases sharply", "Pressure decreases", "Molar mass drops to zero"], exp: "p = K_H Â· x: higher gas pressure raises mole fraction dissolved." },
+  { minCls: 11, maxCls: 12, sub: "chem", tags: ["mole", "avogadro"], q: "How many particles are present in 1 mole of any substance?", a: "6.022 Ã— 10Â²Â³", w: ["6.022 Ã— 10Â²Â²", "3.011 Ã— 10Â²Â³", "1.602 Ã— 10â»Â¹â¹"], exp: "Avogadro's constant N_A = 6.022 Ã— 10Â²Â³ molâ»Â¹." },
+  { minCls: 11, maxCls: 12, sub: "chem", tags: ["kinetics", "rate"], q: "For a first-order reaction, half-life tâ‚/â‚‚ is:", a: "Independent of initial concentration", w: ["Directly proportional to [R]â‚€", "Inversely proportional to [R]â‚€", "Always zero"], exp: "For 1st order: tâ‚/â‚‚ = 0.693 / k, independent of [R]â‚€." },
   { minCls: 11, maxCls: 12, sub: "chem", tags: ["electrochemistry", "cell"], q: "In a galvanic cell, oxidation always occurs at the:", a: "Anode", w: ["Cathode", "Salt bridge", "External wire"], exp: "Anode is the site of oxidation (loss of electrons) in both galvanic and electrolytic cells." },
 
   // English 5-12
@@ -499,7 +499,7 @@ const SYLLABUS_MCQ_BANK = [
   { minCls: 5, maxCls: 12, sub: "computer", tags: ["python", "sql", "it"], q: "Which SQL command retrieves rows from a database table?", a: "SELECT", w: ["INSERT", "UPDATE", "CREATE"], exp: "SELECT queries data from database tables." },
 ];
 
-function getSyllabusMatches({ className, subject, chapterTopic }) {
+function getSyllabusMatches({ className, subject, chapterTopic, medium = "English" }) {
   const clsNum = parseInt(String(className), 10) || 10;
   const sub = String(subject || "").toLowerCase();
   const topic = String(chapterTopic || "").toLowerCase();
@@ -579,7 +579,7 @@ export async function generateDynamicQuiz({
   }
 
   // Prioritize topic-matched NCERT/Board MCQs
-  const syllabusMatches = getSyllabusMatches({ className, subject, chapterTopic });
+  const syllabusMatches = getSyllabusMatches({ className, subject, chapterTopic, medium = "English" });
   syllabusMatches.forEach(pushUnique);
 
   // Add fresh dynamically computed numerical/conceptual questions
@@ -616,7 +616,7 @@ export async function generateDynamicQuiz({
     const ans = a + b;
     const opts = pickUniqueDistractors(ans, [ans + 2, ans - 3, ans + 10]);
     pushUnique({
-      question_text: `[${subject} • ${chapterTopic}] Quick Concept Check: What is ${a} + ${b}?`,
+      question_text: `[${subject} â€¢ ${chapterTopic}] Quick Concept Check: What is ${a} + ${b}?`,
       ...opts,
       explanation: `${a} + ${b} = ${ans}.`,
     });
@@ -633,3 +633,4 @@ export async function generateDynamicQuiz({
     questions: finalQuestions,
   };
 }
+

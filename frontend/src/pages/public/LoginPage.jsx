@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, KeyRound, Lock, Mail } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -55,14 +55,14 @@ export function LoginPage() {
                 Email Address or Phone Number
               </label>
               <div className="relative">
-                <Mail className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                
                 <input
                   type="text"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="student@example.com or 9811223344"
-                  className="sn-input pl-10"
+                  className="sn-input pl-4"
                 />
               </div>
             </div>
@@ -78,14 +78,14 @@ export function LoginPage() {
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="h-4 w-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                
                 <input
                   type={showPass ? "text" : "password"}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="sn-input pl-10 pr-10"
+                  className="sn-input pl-4 pr-10"
                 />
                 <button
                   type="button"
@@ -160,3 +160,4 @@ export function LoginPage() {
     </PublicLayout>
   );
 }
+
