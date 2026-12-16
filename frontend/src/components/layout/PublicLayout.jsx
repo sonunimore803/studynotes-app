@@ -30,7 +30,7 @@ export function PublicLayout({ children }) {
     <div className="min-h-screen flex flex-col bg-[#0B0A08] text-[#F5F3EF]">
       <header className="sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-[#0B0A08]/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto w-full min-w-0 px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="min-w-max shrink-0">
+          <div className="flex-1 min-w-0 overflow-hidden">
             <BrandLogo
               size="sm"
               showText

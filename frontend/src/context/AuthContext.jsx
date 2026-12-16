@@ -2,9 +2,28 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { apiRequest, getAuthToken, setAuthToken } from "../api/client";
 
 const AuthContext = createContext(null);
+const USER_KEY = "studynotes_user";
+
+function getStoredUser() {
+  try {
+    const storedUser = localStorage.getItem(USER_KEY);
+    return storedUser ? JSON.parse(storedUser) : null;
+  } catch {
+    localStorage.removeItem(USER_KEY);
+    return null;
+  }
+}
+
+function setStoredUser(user) {
+  if (user) {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(USER_KEY);
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(getStoredUser);
   const [enrollments, setEnrollments] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -12,6 +31,7 @@ export function AuthProvider({ children }) {
     const token = getAuthToken();
     if (!token) {
       setUser(null);
+      setStoredUser(null);
       setEnrollments([]);
       setLoading(false);
       return;
@@ -19,11 +39,15 @@ export function AuthProvider({ children }) {
     try {
       const data = await apiRequest("/api/auth/me");
       setUser(data.user);
+      setStoredUser(data.user);
       setEnrollments(data.enrollments || []);
-    } catch {
-      setAuthToken(null);
-      setUser(null);
-      setEnrollments([]);
+    } catch (error) {
+      if (error.status === 401) {
+        setAuthToken(null);
+        setUser(null);
+        setStoredUser(null);
+        setEnrollments([]);
+      }
     } finally {
       setLoading(false);
     }
@@ -40,6 +64,7 @@ export function AuthProvider({ children }) {
     });
     setAuthToken(data.token);
     setUser(data.user);
+    setStoredUser(data.user);
     setEnrollments(data.enrollments || []);
     return data;
   };
@@ -51,6 +76,7 @@ export function AuthProvider({ children }) {
     });
     setAuthToken(data.token);
     setUser(data.user);
+    setStoredUser(data.user);
     setEnrollments(data.enrollments || []);
     return data;
   };
@@ -61,6 +87,7 @@ export function AuthProvider({ children }) {
       body: payload,
     });
     setUser(data.user);
+    setStoredUser(data.user);
     setEnrollments(data.enrollments || []);
     return data;
   };
@@ -68,11 +95,15 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setAuthToken(null);
     setUser(null);
+    setStoredUser(null);
     setEnrollments([]);
   };
 
   const syncSessionData = ({ user: nextUser, enrollments: nextEnrollments }) => {
-    if (nextUser) setUser(nextUser);
+    if (nextUser) {
+      setUser(nextUser);
+      setStoredUser(nextUser);
+    }
     if (nextEnrollments) setEnrollments(nextEnrollments);
   };
 

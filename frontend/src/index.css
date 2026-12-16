@@ -65,6 +65,21 @@ body {
   border-radius: 0.875rem;
 }
 
+@media (max-width: 639px) {
+  .dashboard-content .sn-card {
+    padding: 1rem;
+  }
+
+  .dashboard-content .space-y-6 > :not([hidden]) ~ :not([hidden]),
+  .dashboard-content .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1rem;
+  }
+
+  .dashboard-content > * {
+    min-width: 0;
+  }
+}
+
 .sn-input {
   width: 100%;
   border-radius: 0.75rem;

@@ -232,7 +232,40 @@ export function AccountSecurityPage() {
           </div>
 
           {orders.length ? (
-            <div className="overflow-x-auto">
+            <>
+              <div className="space-y-3 sm:hidden">
+                {orders.map((o) => (
+                  <div key={o.id} className="sn-card-inset p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-bold text-sm text-[#F5F3EF]">Class {o.class_name}</span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          o.status === "paid"
+                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/35"
+                            : "bg-[#12110E] text-[#A8A29E] border border-[#D4AF37]/25"
+                        }`}
+                      >
+                        {o.status.toUpperCase()}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                      <span className="text-[#A8A29E]">Amount</span>
+                      <span className="font-semibold text-[#E6C25A]">₹{o.final_amount_inr}</span>
+                      <span className="text-[#A8A29E]">Offer code</span>
+                      <span className="text-[#F5F3EF]">{o.promo_code || "—"}</span>
+                      <span className="text-[#A8A29E]">Reference</span>
+                      <span className="text-[#A8A29E] font-mono break-all">
+                        {o.razorpay_payment_id || o.razorpay_order_id || `#${o.id}`}
+                      </span>
+                      <span className="text-[#A8A29E]">Date</span>
+                      <span className="text-[#A8A29E]">
+                        {new Date(o.created_at).toLocaleDateString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#D4AF37]/20 text-[#A8A29E]">
@@ -273,7 +306,8 @@ export function AccountSecurityPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           ) : (
             <p className="text-xs text-[#A8A29E]">No payment transactions yet.</p>
           )}

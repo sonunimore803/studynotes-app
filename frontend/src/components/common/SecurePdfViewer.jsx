@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
-  ChevronLeft,
-  ChevronRight,
   EyeOff,
   Loader2,
   Lock,
@@ -22,22 +20,110 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const ZOOM_PRESETS = [1.0, 1.5, 2.0, 2.5, 3.0];
 
+function PdfPageCanvas({ pdfDoc, pageNumber, scale, watermarkText, isShieldActive }) {
+  const canvasRef = useRef(null);
+  const [rendering, setRendering] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    let renderTask = null;
+
+    const renderPage = async () => {
+      setRendering(true);
+      try {
+        const page = await pdfDoc.getPage(pageNumber);
+        if (cancelled || !canvasRef.current) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const viewport = page.getViewport({ scale });
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = Math.floor(viewport.width * dpr);
+        canvas.height = Math.floor(viewport.height * dpr);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderTask = page.render({ canvasContext: ctx, viewport });
+        await renderTask.promise;
+
+        if (cancelled) return;
+
+        ctx.save();
+        ctx.font = "600 13px Plus Jakarta Sans, sans-serif";
+        ctx.fillStyle = "rgba(180, 134, 30, 0.2)";
+        ctx.textAlign = "center";
+        for (let y = 110; y < viewport.height; y += 220) {
+          for (let x = 160; x < viewport.width; x += 350) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate((-24 * Math.PI) / 180);
+            ctx.fillText(watermarkText, 0, 0);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      } catch (err) {
+        if (!cancelled && err?.name !== "RenderingCancelledException") {
+          console.error("PDF page render error:", err);
+        }
+      } finally {
+        if (!cancelled) setRendering(false);
+      }
+    };
+
+    renderPage();
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+    };
+  }, [pdfDoc, pageNumber, scale, watermarkText]);
+
+  return (
+    <div
+      className={`relative w-fit rounded-xl overflow-hidden shadow-2xl border border-[#D4AF37]/30 shrink-0 ${
+        isShieldActive ? "blur-2xl opacity-10 scale-[0.98]" : ""
+      }`}
+    >
+      <canvas ref={canvasRef} className="block bg-white" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden z-20 flex flex-col justify-around items-center sn-watermark-drift"
+      >
+        {[0, 1, 2, 3].map((row) => (
+          <div
+            key={row}
+            className="whitespace-nowrap text-[11px] sm:text-xs font-bold tracking-wider text-[#B3871E]/25 px-4 py-1 rounded-full bg-black/[0.03]"
+          >
+            {watermarkText}
+          </div>
+        ))}
+      </div>
+      {rendering && (
+        <div className="absolute top-3 right-3 z-30 rounded-full bg-[#0B0A08]/80 px-2.5 py-1 text-[11px] text-[#E6C25A]">
+          Sharpening...
+        </div>
+      )}
+      <span className="absolute bottom-2 right-2 z-30 rounded bg-[#0B0A08]/75 px-2 py-1 text-[10px] font-semibold text-[#E6C25A]">
+        Page {pageNumber}
+      </span>
+    </div>
+  );
+}
+
 export function SecurePdfViewer({ note, onClose }) {
   const { user } = useAuth();
   const { showToast } = useToast();
 
   const [pdfDoc, setPdfDoc] = useState(null);
   const [numPages, setNumPages] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
   const [scale, setScale] = useState(1.25);
   const [loading, setLoading] = useState(true);
-  const [rendering, setRendering] = useState(false);
   const [error, setError] = useState("");
   const [isShieldActive, setIsShieldActive] = useState(false);
 
-  const canvasRef = useRef(null);
   const containerRef = useRef(null);
-  const renderTaskRef = useRef(null);
 
   const watermarkText = `${user?.email || "student"} • ${user?.phone || "Verified"} • studynotes.space`;
 
@@ -46,11 +132,11 @@ export function SecurePdfViewer({ note, onClose }) {
     try {
       const page = await doc.getPage(pageNum);
       const baseViewport = page.getViewport({ scale: 1 });
-      const availableWidth = Math.max(280, containerRef.current.clientWidth - 40);
-      const fitScale = Math.min(2.0, Math.max(0.75, Number((availableWidth / baseViewport.width).toFixed(2))));
+      const availableWidth = Math.max(240, containerRef.current.clientWidth - 26);
+      const fitScale = Math.min(2.0, Math.max(0.35, Number((availableWidth / baseViewport.width).toFixed(2))));
       setScale(fitScale);
-    } catch {
-      // keep existing scale
+    } catch (error) {
+      console.error("PDF page width calculation failed:", error);
     }
   }, []);
 
@@ -63,7 +149,6 @@ export function SecurePdfViewer({ note, onClose }) {
     setLoading(true);
     setError("");
     setPdfDoc(null);
-    setCurrentPage(1);
 
     fetchProtectedPdfBytes(note.id)
       .then(async (arrayBuffer) => {
@@ -76,7 +161,6 @@ export function SecurePdfViewer({ note, onClose }) {
         }
         setPdfDoc(loadedDoc);
         setNumPages(loadedDoc.numPages);
-        await fitToContainerWidth(loadedDoc, 1);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -95,71 +179,15 @@ export function SecurePdfViewer({ note, onClose }) {
     };
   }, [note?.id, fitToContainerWidth]);
 
-  // Render active page at high DPI onto HTML5 canvas + bake subtle watermark directly on canvas pixels
   useEffect(() => {
-    if (!pdfDoc || !canvasRef.current) return;
-    let cancelled = false;
-
-    const renderPage = async () => {
-      setRendering(true);
-      try {
-        if (renderTaskRef.current) {
-          try {
-            renderTaskRef.current.cancel();
-          } catch {
-            // ignore
-          }
-        }
-        const page = await pdfDoc.getPage(currentPage);
-        if (cancelled) return;
-
-        // Higher pixel ratio cap (2.5) for ultra-crisp handwritten strokes even at 200%-300% zoom
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-        const viewport = page.getViewport({ scale });
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext("2d");
-
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const renderTask = page.render({ canvasContext: ctx, viewport });
-        renderTaskRef.current = renderTask;
-        await renderTask.promise;
-
-        if (cancelled) return;
-
-        // Bake student identity watermark directly onto rendered canvas pixels
-        ctx.save();
-        ctx.font = "600 13px Plus Jakarta Sans, sans-serif";
-        ctx.fillStyle = "rgba(180, 134, 30, 0.2)";
-        ctx.textAlign = "center";
-        for (let y = 110; y < viewport.height; y += 220) {
-          for (let x = 160; x < viewport.width; x += 350) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate((-24 * Math.PI) / 180);
-            ctx.fillText(watermarkText, 0, 0);
-            ctx.restore();
-          }
-        }
-        ctx.restore();
-      } catch (err) {
-        if (err?.name !== "RenderingCancelledException") {
-          console.error("PDF page render error:", err);
-        }
-      } finally {
-        if (!cancelled) setRendering(false);
-      }
-    };
-
-    renderPage();
+    if (!pdfDoc) return undefined;
+    const resizeToFit = () => fitToContainerWidth(pdfDoc, 1);
+    resizeToFit();
+    window.addEventListener("resize", resizeToFit);
     return () => {
-      cancelled = true;
+      window.removeEventListener("resize", resizeToFit);
     };
-  }, [pdfDoc, currentPage, scale, watermarkText]);
+  }, [pdfDoc, fitToContainerWidth]);
 
   // Anti-piracy: blur on focus loss / visibility change + block save/print/copy/screenshot shortcuts
   useEffect(() => {
@@ -279,7 +307,7 @@ export function SecurePdfViewer({ note, onClose }) {
             </button>
             <button
               type="button"
-              onClick={() => fitToContainerWidth(pdfDoc, currentPage)}
+              onClick={() => fitToContainerWidth(pdfDoc, 1)}
               className="ml-1 px-2 py-1 rounded-lg bg-[#12110E] text-[11px] font-semibold text-[#E6C25A] hover:bg-[#D4AF37]/15 flex items-center gap-1"
               title="Fit page width"
             >
@@ -316,10 +344,10 @@ export function SecurePdfViewer({ note, onClose }) {
         </div>
       </div>
 
-      {/* Viewer Canvas Area (supports panning horizontally & vertically when zoomed in) */}
+      {/* All pages remain in document order for continuous vertical reading */}
       <div
         ref={containerRef}
-        className="relative flex-1 overflow-auto p-3 sm:p-6 flex flex-col items-center bg-[#0B0A08]"
+        className="relative flex-1 min-h-0 overflow-y-auto overflow-x-auto p-3 sm:p-6 bg-[#0B0A08]"
       >
         {loading && (
           <div className="my-auto flex flex-col items-center gap-3 text-[#E6C25A]">
@@ -339,33 +367,17 @@ export function SecurePdfViewer({ note, onClose }) {
         )}
 
         {!loading && !error && pdfDoc && (
-          <div
-            className={`relative inline-block rounded-xl overflow-hidden shadow-2xl border border-[#D4AF37]/30 transition-all duration-200 shrink-0 ${
-              isShieldActive ? "blur-2xl opacity-10 scale-[0.98]" : ""
-            }`}
-          >
-            <canvas ref={canvasRef} className="block bg-white" />
-
-            {/* Moving Dynamic Student Watermark Layer */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden z-20 flex flex-col justify-around items-center sn-watermark-drift"
-            >
-              {[0, 1, 2, 3].map((row) => (
-                <div
-                  key={row}
-                  className="whitespace-nowrap text-[11px] sm:text-xs font-bold tracking-wider text-[#B3871E]/25 px-4 py-1 rounded-full bg-black/[0.03]"
-                >
-                  {watermarkText}
-                </div>
-              ))}
-            </div>
-
-            {rendering && (
-              <div className="absolute top-3 right-3 z-30 rounded-full bg-[#0B0A08]/80 px-2.5 py-1 text-[11px] text-[#E6C25A]">
-                Sharpening...
-              </div>
-            )}
+          <div className="w-full min-w-0 flex flex-col items-center gap-4">
+            {Array.from({ length: numPages }, (_, index) => (
+              <PdfPageCanvas
+                key={`${note.id}-${index + 1}`}
+                pdfDoc={pdfDoc}
+                pageNumber={index + 1}
+                scale={scale}
+                watermarkText={watermarkText}
+                isShieldActive={isShieldActive}
+              />
+            ))}
           </div>
         )}
 
@@ -395,30 +407,9 @@ export function SecurePdfViewer({ note, onClose }) {
         )}
       </div>
 
-      {/* Bottom Pagination Controls */}
       {!loading && !error && numPages > 0 && (
-        <div className="shrink-0 border-t border-[#D4AF37]/25 bg-[#12110E] px-4 py-2.5 flex items-center justify-center gap-4">
-          <button
-            type="button"
-            disabled={currentPage <= 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            className="sn-btn-outline text-xs py-1.5 px-3 disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Prev
-          </button>
-          <span className="text-xs font-bold text-[#F5F3EF]">
-            Page <span className="text-[#E6C25A]">{currentPage}</span> of {numPages}
-          </span>
-          <button
-            type="button"
-            disabled={currentPage >= numPages}
-            onClick={() => setCurrentPage((p) => Math.min(numPages, p + 1))}
-            className="sn-btn-outline text-xs py-1.5 px-3 disabled:opacity-40"
-          >
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </button>
+        <div className="shrink-0 border-t border-[#D4AF37]/25 bg-[#12110E] px-4 py-2.5 text-center text-xs font-semibold text-[#A8A29E]">
+          {numPages} pages • Scroll vertically to continue reading
         </div>
       )}
     </div>

@@ -41,6 +41,22 @@ function ProtectedRoute({ children, allowRoles }) {
   return children;
 }
 
+function AuthEntryRoute({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0B0A08] flex items-center justify-center text-[#E6C25A] text-sm font-semibold">
+        Loading StudyNotes...
+      </div>
+    );
+  }
+  if (user) {
+    const dashboard = user.role === "admin" ? "/admin" : "/portal";
+    return <Navigate to={dashboard} replace />;
+  }
+  return children;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -49,8 +65,22 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               {/* Public */}
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/"
+                element={
+                  <AuthEntryRoute>
+                    <LandingPage />
+                  </AuthEntryRoute>
+                }
+              />
+              <Route
+                path="/login"
+                element={
+                  <AuthEntryRoute>
+                    <LoginPage />
+                  </AuthEntryRoute>
+                }
+              />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 

@@ -167,7 +167,35 @@ export function AdminOverviewPage() {
           <div className="sn-card p-6 space-y-4">
             <h3 className="text-base font-bold text-[#F5F3EF]">Recent Class Purchases</h3>
             {data?.recent_orders?.length ? (
-              <div className="overflow-x-auto">
+              <>
+                <div className="space-y-3 sm:hidden">
+                  {data.recent_orders.map((o) => (
+                    <div key={o.id} className="sn-card-inset p-3.5 space-y-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm text-[#F5F3EF] truncate">
+                            {o.full_name}
+                          </div>
+                          <div className="text-[11px] text-[#A8A29E] break-all">{o.email}</div>
+                        </div>
+                        <span className="rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/35 px-2.5 py-0.5 text-[11px] font-bold text-[#E6C25A] shrink-0">
+                          {o.status.toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                        <span className="text-[#A8A29E]">Class</span>
+                        <span className="text-[#F5F3EF]">Class {o.class_name}</span>
+                        <span className="text-[#A8A29E]">Source</span>
+                        <span className="text-[#F5F3EF] truncate">{o.heard_from}</span>
+                        <span className="text-[#A8A29E]">Offer</span>
+                        <span className="text-[#E6C25A] truncate">{o.promo_code || "—"}</span>
+                        <span className="text-[#A8A29E]">Paid</span>
+                        <span className="font-bold text-[#E6C25A]">₹{o.final_amount_inr}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-[#D4AF37]/20 text-[#A8A29E]">
@@ -203,7 +231,8 @@ export function AdminOverviewPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </>
             ) : (
               <p className="text-xs text-[#A8A29E]">No orders yet.</p>
             )}

@@ -75,7 +75,65 @@ export function AdminStudentsPage() {
           </select>
         </div>
 
-        <div className="sn-card p-5 overflow-x-auto">
+        <div className="sn-card p-5">
+          <div className="space-y-3 sm:hidden">
+            {students.map((s) => (
+              <div key={s.id} className="sn-card-inset p-3.5 space-y-3">
+                <div>
+                  <div className="font-bold text-sm text-[#F5F3EF]">{s.full_name}</div>
+                  <div className="text-[11px] text-[#A8A29E] break-all">
+                    {s.email} {s.phone ? `• ${s.phone}` : ""}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                  <span className="text-[#A8A29E]">Target class</span>
+                  <span className="font-semibold text-[#E6C25A]">Class {s.target_class}</span>
+                  <span className="text-[#A8A29E]">Study medium</span>
+                  <span className="text-[#F5F3EF]">{s.medium || "English"}</span>
+                  <span className="text-[#A8A29E]">Source / referral</span>
+                  <span className="text-[#F5F3EF] break-words">
+                    {s.heard_from}
+                    {s.referral_code_used ? ` / ${s.referral_code_used}` : ""}
+                  </span>
+                </div>
+                <div>
+                  <div className="text-[11px] text-[#A8A29E] mb-1">Subscriptions</div>
+                  {s.enrollments?.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {s.enrollments.map((enrollment) => (
+                        <span
+                          key={enrollment.id}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                            enrollment.is_active
+                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                              : "bg-[#2A1215] border-[#F87171]/40 text-[#F87171]"
+                          }`}
+                        >
+                          Class {enrollment.class_name}:{" "}
+                          {enrollment.is_active ? `${enrollment.remaining_days}d left` : "Expired"}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-[#A8A29E]">Free / No Pass</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGrantModal(s);
+                    setGrantClass(s.target_class);
+                    setGrantDays(365);
+                  }}
+                  className="sn-btn-outline text-xs py-1.5 px-3 w-full"
+                >
+                  <ShieldPlus className="h-3.5 w-3.5 text-[#E6C25A]" />
+                  Grant / Extend
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-[#D4AF37]/20 text-[#A8A29E]">
@@ -145,6 +203,7 @@ export function AdminStudentsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       </div>
 

@@ -173,32 +173,32 @@ export function DashboardLayout({ children, title, subtitle, headerRight }) {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col overflow-x-hidden">
-        <header className="sticky top-0 z-30 border-b border-[#D4AF37]/20 bg-[#0B0A08]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3 w-full">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 border-b border-[#D4AF37]/20 bg-[#0B0A08]/90 backdrop-blur-md px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-3 w-full">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-xl bg-[#171512] border border-[#D4AF37]/30 p-2 text-[#E6C25A] hover:bg-[#1E1B16]"
+              className="lg:hidden rounded-xl bg-[#171512] border border-[#D4AF37]/30 p-2 text-[#E6C25A] hover:bg-[#1E1B16] shrink-0"
               aria-label="Open navigation menu"
             >
               <span className="sr-only">Open menu</span>
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-bold text-[#F5F3EF] truncate">{title}</h1>
+              <h1 className="text-sm sm:text-xl font-bold text-[#F5F3EF] truncate">{title}</h1>
               {subtitle && (
-                <p className="text-xs text-[#A8A29E] truncate hidden sm:block">{subtitle}</p>
+                <p className="text-[10px] sm:text-xs text-[#A8A29E] truncate">{subtitle}</p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {headerRight}
             <ThemeToggle />
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto overflow-x-hidden">
+        <main className="dashboard-content flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-7xl w-full mx-auto overflow-x-hidden">
           {children}
         </main>
       </div>

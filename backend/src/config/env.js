@@ -43,7 +43,7 @@ export const env = {
   wwwUrl: (process.env.WWW_URL || "https://www.studynotes.space").replace(/\/+$/, ""),
   allowedOrigins,
   jwtSecret,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "365d",
   razorpayKeyId: (process.env.RAZORPAY_KEY_ID || "").trim(),
   razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET || "").trim(),
   razorpayWebhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || "").trim(),

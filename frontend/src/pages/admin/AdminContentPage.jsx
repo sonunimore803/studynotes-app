@@ -597,7 +597,7 @@ export function AdminContentPage() {
                     Clear All
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto pr-1">
                   {selectedFiles.map((item, idx) => (
                     <div
                       key={item.id}
