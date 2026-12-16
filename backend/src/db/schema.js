@@ -116,6 +116,7 @@ async function initPostgresSchema(db) {
       source_format TEXT NOT NULL DEFAULT 'pdf',
       storage_provider TEXT NOT NULL DEFAULT 'database_blob',
       cloud_key TEXT,
+      drive_url TEXT,
       is_published INTEGER NOT NULL DEFAULT 1,
       created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
       created_at TEXT NOT NULL,
@@ -210,6 +211,7 @@ async function initPostgresSchema(db) {
 
     ALTER TABLE users ADD COLUMN IF NOT EXISTS medium TEXT NOT NULL DEFAULT 'English';
     ALTER TABLE notes ADD COLUMN IF NOT EXISTS medium TEXT NOT NULL DEFAULT 'English';
+    ALTER TABLE notes ADD COLUMN IF NOT EXISTS drive_url TEXT;
     UPDATE users SET medium = 'English' WHERE medium IS NULL OR medium NOT IN ('English', 'Hindi');
     UPDATE notes SET medium = 'English' WHERE medium IS NULL OR medium NOT IN ('English', 'Hindi');
     CREATE INDEX IF NOT EXISTS idx_notes_class_subject ON notes(class_name, subject, content_type);
@@ -329,6 +331,7 @@ async function initSqliteSchema(db) {
       source_format TEXT NOT NULL DEFAULT 'pdf',
       storage_provider TEXT NOT NULL DEFAULT 'database_blob',
       cloud_key TEXT,
+      drive_url TEXT,
       is_published INTEGER NOT NULL DEFAULT 1,
       created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
       created_at TEXT NOT NULL,
@@ -436,6 +439,7 @@ async function initSqliteSchema(db) {
     ["source_format", "TEXT NOT NULL DEFAULT 'pdf'"],
     ["storage_provider", "TEXT NOT NULL DEFAULT 'database_blob'"],
     ["cloud_key", "TEXT"],
+    ["drive_url", "TEXT"],
     ["medium", "TEXT NOT NULL DEFAULT 'English'"],
   ];
   for (const [col, def] of migrations) {

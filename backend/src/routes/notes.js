@@ -9,6 +9,7 @@ import {
 } from "../middleware/auth.js";
 import { getClassPrice } from "../services/pricingService.js";
 import { loadPermanentPdf } from "../services/storageService.js";
+import { getGoogleDriveFileId } from "../utils/googleDrive.js";
 
 const router = Router();
 router.use(authenticate);
@@ -116,6 +117,9 @@ router.get("/:id/stream", async (req, res, next) => {
     if (req.user.role !== "admin" && (note.medium || "English") !== (req.user.medium || "English")) {
       return res.status(404).json({ error: "Study material not found" });
     }
+    if (note.source_format === "google_drive") {
+      return res.status(404).json({ error: "This PDF is available in the protected Drive reader" });
+    }
 
     const isFreeSample = Boolean(note.is_free_sample);
     if (!isFreeSample) {
@@ -144,6 +148,52 @@ router.get("/:id/stream", async (req, res, next) => {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
 
     return res.end(pdfBuffer);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get("/:id/drive-preview", async (req, res, next) => {
+  try {
+    const noteId = Number(req.params.id);
+    if (!Number.isInteger(noteId) || noteId <= 0) {
+      return res.status(400).json({ error: "Invalid note ID" });
+    }
+
+    const note = await getDb().get("SELECT * FROM notes WHERE id = ?", [noteId]);
+    if (
+      !note ||
+      note.source_format !== "google_drive" ||
+      !note.drive_url ||
+      (!note.is_published && req.user.role !== "admin")
+    ) {
+      return res.status(404).json({ error: "Study material not found" });
+    }
+    if (req.user.role !== "admin" && (note.medium || "English") !== (req.user.medium || "English")) {
+      return res.status(404).json({ error: "Study material not found" });
+    }
+
+    if (!note.is_free_sample) {
+      const access = await ensureClassAccess(req.user, note.class_name);
+      if (!access.ok) {
+        return res.status(403).json({
+          error: access.message,
+          code: access.code,
+          expiresAt: access.expiresAt || null,
+        });
+      }
+    }
+
+    const fileId = getGoogleDriveFileId(note.drive_url);
+    if (!fileId) {
+      return res.status(404).json({ error: "Google Drive PDF link is invalid" });
+    }
+
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    return res.json({ file_id: fileId });
   } catch (err) {
     return next(err);
   }

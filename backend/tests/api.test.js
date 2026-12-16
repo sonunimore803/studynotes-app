@@ -386,6 +386,99 @@ describe("StudyNotes Full-Stack API Verification", () => {
     assert.equal(whRes.status, 200);
   });
 
+  it("supports Google Drive note links with authorized in-app previews", async () => {
+    const makeDriveNote = ({ subject, freeSample, driveUrl }) => {
+      const formData = new FormData();
+      formData.append("class_name", "7th");
+      formData.append("medium", "English");
+      formData.append("subject", subject);
+      formData.append("chapter_number", "1");
+      formData.append("chapter_title", `${subject} Basics`);
+      formData.append("content_type", "chapter_notes");
+      formData.append("title", `${subject} Drive Notes`);
+      formData.append("page_count", "8");
+      formData.append("is_free_sample", String(freeSample));
+      formData.append("drive_url", driveUrl);
+      return formData;
+    };
+
+    const freeSampleRes = await fetch(`${baseUrl}/api/admin/notes`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: makeDriveNote({
+        subject: "Biology",
+        freeSample: true,
+        driveUrl: "https://drive.google.com/open?id=Test_drive-id123&usp=sharing",
+      }),
+    });
+    assert.equal(freeSampleRes.status, 201);
+    const freeSampleNote = (await freeSampleRes.json()).note;
+    assert.equal(freeSampleNote.source_format, "google_drive");
+    assert.equal(freeSampleNote.medium, "English");
+    assert.equal(freeSampleNote.is_free_sample, true);
+    assert.equal(freeSampleNote.drive_url, "https://drive.google.com/file/d/Test_drive-id123/view");
+
+    const updateDriveForm = new FormData();
+    updateDriveForm.append("pdf_url", "https://drive.google.com/file/d/Updated_drive-file456/view");
+    const updateDriveRes = await fetch(`${baseUrl}/api/admin/notes/${freeSampleNote.id}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: updateDriveForm,
+    });
+    assert.equal(updateDriveRes.status, 200);
+    const updatedDriveNote = (await updateDriveRes.json()).note;
+    assert.equal(updatedDriveNote.drive_url, "https://drive.google.com/file/d/Updated_drive-file456/view");
+
+    const allowedPreview = await api(`/api/notes/${freeSampleNote.id}/drive-preview`, {
+      token: studentToken,
+    });
+    assert.equal(allowedPreview.status, 200);
+    assert.equal(allowedPreview.data.file_id, "Updated_drive-file456");
+
+    const studentNotes = await api("/api/notes?class_name=7th", { token: studentToken });
+    const visibleDriveNote = studentNotes.data.subjects
+      .flatMap((subject) => subject.chapters)
+      .flatMap((chapter) => chapter.chapter_notes)
+      .find((note) => note.id === freeSampleNote.id);
+    assert.equal(visibleDriveNote.source_format, "google_drive");
+    assert.equal(Object.hasOwn(visibleDriveNote, "drive_url"), false);
+
+    const lockedRes = await fetch(`${baseUrl}/api/admin/notes`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: makeDriveNote({
+        subject: "Physics",
+        freeSample: false,
+        driveUrl: "https://drive.google.com/file/d/LockedDriveFile/view",
+      }),
+    });
+    assert.equal(lockedRes.status, 201);
+    const lockedNote = (await lockedRes.json()).note;
+    const deniedPreview = await api(`/api/notes/${lockedNote.id}/drive-preview`, {
+      token: studentToken,
+    });
+    assert.equal(deniedPreview.status, 403);
+
+    const invalidLinkRes = await fetch(`${baseUrl}/api/admin/notes`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: makeDriveNote({
+        subject: "History",
+        freeSample: false,
+        driveUrl: "https://drive.google.com.evil.example/file/d/NotDrive/view",
+      }),
+    });
+    assert.equal(invalidLinkRes.status, 400);
+
+    for (const note of [freeSampleNote, lockedNote]) {
+      const deleted = await api(`/api/admin/notes/${note.id}`, {
+        method: "DELETE",
+        token: adminToken,
+      });
+      assert.equal(deleted.status, 200);
+    }
+  });
+
   it("combines multiple JPG/PNG handwritten images into PDF, enforces 1 Free Sample per subject & survives disk wipe", async () => {
     const { Jimp } = await import("jimp");
     const page1 = await new Jimp({ width: 400, height: 600, color: 0xfffdf5ff }).getBuffer("image/png");

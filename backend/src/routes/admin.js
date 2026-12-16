@@ -12,6 +12,7 @@ import { authenticate, requireAdmin, sanitizeUser } from "../middleware/auth.js"
 import { combineImagesToPdfBuffer } from "../services/imageToPdfService.js";
 import { getAppSettingsMap, getClassPricingCatalog } from "../services/pricingService.js";
 import { isRazorpayConfigured } from "../services/razorpayService.js";
+import { getGoogleDriveFileId, normalizeGoogleDriveUrl } from "../utils/googleDrive.js";
 import {
   isS3Configured,
   removePermanentPdf,
@@ -517,6 +518,16 @@ const noteMetaSchema = z.object({
   title: z.string().trim().min(2).max(180),
   description: z.string().trim().max(500).optional().default(""),
   page_count: z.coerce.number().int().min(1).max(2000).optional().default(1),
+  drive_url: z
+    .string()
+    .trim()
+    .max(2048)
+    .optional()
+    .transform((value) => value || null)
+    .refine((value) => !value || Boolean(getGoogleDriveFileId(value)), {
+      message: "Enter a valid HTTPS Google Drive file link",
+    })
+    .transform((value) => (value ? normalizeGoogleDriveUrl(value) : null)),
   is_free_sample: z
     .union([z.boolean(), z.string(), z.number()])
     .optional()
@@ -530,15 +541,24 @@ const noteMetaSchema = z.object({
 router.post("/notes", uploadContentFiles, async (req, res, next) => {
   try {
     const files = extractUploadedFiles(req);
-    if (files.length === 0) {
+    const parsed = noteMetaSchema.parse({
+      ...req.body,
+      drive_url: req.body?.drive_url ?? req.body?.pdf_url,
+    });
+    const driveUrl = parsed.drive_url || null;
+    if (files.length > 0 && driveUrl) {
+      return res.status(400).json({ error: "Choose either a local PDF/photo upload or a Google Drive link" });
+    }
+    if (files.length === 0 && !driveUrl) {
       return res.status(400).json({
-        error: "Please upload a PDF file or one/more JPG/PNG handwritten note photos",
+        error: "Please upload a PDF/photo file or provide a Google Drive PDF link",
       });
     }
 
-    const parsed = noteMetaSchema.parse(req.body);
-    const built = await buildFinalPdfFromUpload({ files, meta: parsed });
-    const fileName = `sn_${Date.now()}_${crypto.randomBytes(6).toString("hex")}.pdf`;
+    const built = files.length ? await buildFinalPdfFromUpload({ files, meta: parsed }) : null;
+    const fileName = driveUrl
+      ? `drive_${Date.now()}_${crypto.randomBytes(6).toString("hex")}.pdf`
+      : `sn_${Date.now()}_${crypto.randomBytes(6).toString("hex")}.pdf`;
     const now = new Date().toISOString();
     const db = getDb();
 
@@ -552,8 +572,8 @@ router.post("/notes", uploadContentFiles, async (req, res, next) => {
     }
 
     const inserted = await db.get(
-      `INSERT INTO notes (class_name, medium, subject, chapter_number, chapter_title, content_type, title, description, file_name, original_filename, file_size_bytes, page_count, is_free_sample, source_format, is_published, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO notes (class_name, medium, subject, chapter_number, chapter_title, content_type, title, description, file_name, original_filename, file_size_bytes, page_count, is_free_sample, source_format, storage_provider, drive_url, is_published, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        RETURNING id`,
       [
         parsed.class_name,
@@ -565,11 +585,13 @@ router.post("/notes", uploadContentFiles, async (req, res, next) => {
         parsed.title,
         parsed.description,
         fileName,
-        built.originalFilename,
-        built.pdfBuffer.length,
-        built.pageCount,
+        driveUrl ? "Google Drive PDF" : built.originalFilename,
+        built ? built.pdfBuffer.length : 0,
+        built ? built.pageCount : parsed.page_count,
         parsed.is_free_sample ?? 0,
-        built.sourceFormat,
+        driveUrl ? "google_drive" : built.sourceFormat,
+        driveUrl ? "google_drive" : "database_blob",
+        driveUrl,
         parsed.is_published,
         req.user.id,
         now,
@@ -578,7 +600,9 @@ router.post("/notes", uploadContentFiles, async (req, res, next) => {
     );
 
     const noteId = inserted.id;
-    await savePermanentPdf({ noteId, fileName, buffer: built.pdfBuffer });
+    if (built) {
+      await savePermanentPdf({ noteId, fileName, buffer: built.pdfBuffer });
+    }
 
     const note = await db.get("SELECT * FROM notes WHERE id = ?", [noteId]);
     return res.status(201).json({
@@ -602,8 +626,28 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
       return res.status(404).json({ error: "Note not found" });
     }
 
-    const parsed = noteMetaSchema.partial().parse(req.body);
+    const hasDriveUrlInput =
+      Object.prototype.hasOwnProperty.call(req.body || {}, "drive_url") ||
+      Object.prototype.hasOwnProperty.call(req.body || {}, "pdf_url");
+    const parsed = noteMetaSchema.partial().parse({
+      ...req.body,
+      drive_url: req.body?.drive_url ?? req.body?.pdf_url,
+    });
     const files = extractUploadedFiles(req);
+    const submittedDriveUrl = hasDriveUrlInput ? parsed.drive_url || null : existing.drive_url || null;
+    if (files.length > 0 && submittedDriveUrl) {
+      return res.status(400).json({ error: "Choose either a local PDF/photo upload or a Google Drive link" });
+    }
+    if (
+      files.length === 0 &&
+      hasDriveUrlInput &&
+      !submittedDriveUrl &&
+      existing.source_format === "google_drive"
+    ) {
+      return res.status(400).json({
+        error: "A Google Drive link or a replacement local PDF/photo upload is required",
+      });
+    }
     const now = new Date().toISOString();
 
     let nextFileName = existing.file_name;
@@ -611,7 +655,10 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
     let nextSize = existing.file_size_bytes;
     let nextPageCount = parsed.page_count ?? existing.page_count;
     let nextSourceFormat = existing.source_format || "pdf";
+    let nextStorageProvider = existing.storage_provider || "database_blob";
+    let nextDriveUrl = files.length > 0 ? null : submittedDriveUrl;
     let newPdfBuffer = null;
+    let removeExistingPdf = false;
 
     if (files.length > 0) {
       const built = await buildFinalPdfFromUpload({
@@ -626,7 +673,20 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
       nextSize = built.pdfBuffer.length;
       nextPageCount = built.pageCount;
       nextSourceFormat = built.sourceFormat;
+      nextStorageProvider = "database_blob";
       newPdfBuffer = built.pdfBuffer;
+      removeExistingPdf = existing.source_format !== "google_drive";
+    } else if (nextDriveUrl) {
+      nextSourceFormat = "google_drive";
+      nextStorageProvider = "google_drive";
+      nextFileName = `drive_${Date.now()}_${crypto.randomBytes(6).toString("hex")}.pdf`;
+      nextOrigName = "Google Drive PDF";
+      nextSize = 0;
+      removeExistingPdf = existing.source_format !== "google_drive";
+    } else if (hasDriveUrlInput && !nextDriveUrl && existing.source_format === "google_drive") {
+      return res.status(400).json({
+        error: "A Google Drive link or a replacement local PDF/photo upload is required",
+      });
     }
 
     const effectiveClass = parsed.class_name ?? existing.class_name;
@@ -661,6 +721,9 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
            file_name = ?,
            original_filename = ?,
            file_size_bytes = ?,
+           storage_provider = ?,
+           cloud_key = ?,
+           drive_url = ?,
            updated_at = ?
        WHERE id = ?`,
       [
@@ -679,13 +742,18 @@ router.put("/notes/:id", uploadContentFiles, async (req, res, next) => {
         nextFileName,
         nextOrigName,
         nextSize,
+        nextStorageProvider,
+        nextDriveUrl ? null : existing.cloud_key,
+        nextDriveUrl,
         now,
         id,
       ]
     );
 
-    if (newPdfBuffer) {
+    if (removeExistingPdf) {
       await removePermanentPdf({ id, file_name: existing.file_name, cloud_key: existing.cloud_key });
+    }
+    if (newPdfBuffer) {
       await savePermanentPdf({ noteId: id, fileName: nextFileName, buffer: newPdfBuffer });
     }
 

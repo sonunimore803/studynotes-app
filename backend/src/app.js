@@ -38,7 +38,12 @@ export function createApp() {
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
           imgSrc: ["'self'", "data:", "blob:", "https://*.razorpay.com"],
-          frameSrc: ["'self'", "https://api.razorpay.com", "https://checkout.razorpay.com"],
+          frameSrc: [
+            "'self'",
+            "https://api.razorpay.com",
+            "https://checkout.razorpay.com",
+            "https://drive.google.com",
+          ],
           workerSrc: ["'self'", "blob:"],
           connectSrc: [
             "'self'",

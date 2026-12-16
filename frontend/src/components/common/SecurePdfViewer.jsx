@@ -12,7 +12,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { fetchProtectedPdfBytes } from "../../api/client";
+import { apiRequest, fetchProtectedPdfBytes } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -118,6 +118,7 @@ export function SecurePdfViewer({ note, onClose }) {
 
   const [pdfDoc, setPdfDoc] = useState(null);
   const [numPages, setNumPages] = useState(0);
+  const [drivePreviewUrl, setDrivePreviewUrl] = useState("");
   const [scale, setScale] = useState(1.25);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -125,7 +126,7 @@ export function SecurePdfViewer({ note, onClose }) {
 
   const containerRef = useRef(null);
 
-  const watermarkText = `${user?.email || "student"} • ${user?.phone || "Verified"} • studynotes.space`;
+  const watermarkText = `${user?.full_name || "Student"} • ${user?.email || user?.phone || "Verified"} • studynotes.space`;
 
   const fitToContainerWidth = useCallback(async (doc, pageNum) => {
     if (!doc || !containerRef.current) return;
@@ -149,6 +150,29 @@ export function SecurePdfViewer({ note, onClose }) {
     setLoading(true);
     setError("");
     setPdfDoc(null);
+    setNumPages(0);
+    setDrivePreviewUrl("");
+
+    if (note.source_format === "google_drive" || note.drive_url) {
+      apiRequest(`/api/notes/${note.id}/drive-preview`)
+        .then((data) => {
+          if (!cancelled) {
+            setDrivePreviewUrl(
+              `https://drive.google.com/file/d/${encodeURIComponent(data.file_id)}/preview`
+            );
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) setError(err.message || "Failed to load Google Drive PDF");
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }
 
     fetchProtectedPdfBytes(note.id)
       .then(async (arrayBuffer) => {
@@ -177,7 +201,7 @@ export function SecurePdfViewer({ note, onClose }) {
         loadedDoc.destroy();
       }
     };
-  }, [note?.id, fitToContainerWidth]);
+  }, [note?.id, note?.source_format, note?.drive_url, fitToContainerWidth]);
 
   useEffect(() => {
     if (!pdfDoc) return undefined;
@@ -253,7 +277,7 @@ export function SecurePdfViewer({ note, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[95] flex flex-col bg-[#0B0A08] sn-protected-surface"
+      className="fixed inset-0 z-[95] flex flex-col bg-[#0B0A08] select-none sn-protected-surface"
       onContextMenu={(e) => e.preventDefault()}
       onCopy={(e) => e.preventDefault()}
       onCut={(e) => e.preventDefault()}
@@ -363,6 +387,36 @@ export function SecurePdfViewer({ note, onClose }) {
             <ShieldAlert className="h-8 w-8 text-[#F87171] mx-auto" />
             <h3 className="font-bold text-[#F5F3EF]">Unable to Open Document</h3>
             <p className="text-xs text-[#A8A29E]">{error}</p>
+          </div>
+        )}
+
+        {!loading && !error && drivePreviewUrl && (
+          <div className="relative w-full h-[calc(100dvh-180px)] min-h-[480px]">
+            <iframe
+              src={drivePreviewUrl}
+              title={`Protected Google Drive PDF: ${note.title}`}
+              className="relative z-10 block h-full min-h-[480px] w-full border-0"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 overflow-hidden select-none"
+            >
+              <div className="absolute -inset-x-1/2 inset-y-0 flex rotate-[-24deg] flex-col items-center justify-around">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="whitespace-nowrap rounded-full bg-black/[0.03] px-5 py-2 text-sm sm:text-base font-semibold tracking-wide text-[#E6C25A]/25"
+                  >
+                    {watermarkText}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div
+              aria-hidden="true"
+              title="Drive window controls are disabled"
+              className="absolute right-0 top-0 z-30 h-[60px] w-[60px] bg-transparent"
+            />
           </div>
         )}
 

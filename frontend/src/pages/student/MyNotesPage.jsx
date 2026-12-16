@@ -253,10 +253,13 @@ export function MyNotesPage() {
                                 </p>
                               )}
                               <div className="text-[11px] text-[#A8A29E] mt-2">
-                                {item.page_count} page(s) •{" "}
-                                {item.source_format === "images_combined"
-                                  ? "Handwritten Scan"
-                                  : "Protected PDF"}
+                                {item.source_format === "google_drive"
+                                  ? "Google Drive PDF"
+                                  : `${item.page_count} page(s) • ${
+                                      item.source_format === "images_combined"
+                                        ? "Handwritten Scan"
+                                        : "Protected PDF"
+                                    }`}
                               </div>
                             </div>
 
@@ -269,6 +272,8 @@ export function MyNotesPage() {
                                 <Eye className="h-3.5 w-3.5" />
                                 {item.is_free_sample && !access?.unlocked
                                   ? "Preview Free Sample (Zoomable)"
+                                  : item.source_format === "google_drive"
+                                  ? "Open Protected Drive Reader"
                                   : "Open Protected Viewer"}
                               </button>
                             ) : (

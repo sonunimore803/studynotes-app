@@ -61,6 +61,7 @@ export function AdminContentPage() {
     content_type: "chapter_notes",
     title: "",
     description: "",
+    drive_url: "",
     page_count: 1,
     is_free_sample: false,
   });
@@ -109,6 +110,7 @@ export function AdminContentPage() {
       content_type: "chapter_notes",
       title: "",
       description: "",
+      drive_url: "",
       page_count: 1,
       is_free_sample: false,
     });
@@ -130,6 +132,7 @@ export function AdminContentPage() {
 
     if (incomingPdfs.length > 0) {
       clearSelectedFiles();
+      setForm((current) => ({ ...current, drive_url: "" }));
       const pdf = incomingPdfs[0];
       setSelectedFiles([
         {
@@ -142,6 +145,7 @@ export function AdminContentPage() {
       return;
     }
 
+    setForm((current) => ({ ...current, drive_url: "" }));
     const mappedImages = incomingImages.map((file, idx) => ({
       id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
       file,
@@ -193,8 +197,23 @@ export function AdminContentPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!editingId && selectedFiles.length === 0) {
-      showToast("Please select a scanned PDF or handwritten JPG/PNG photos", "error");
+    const driveUrl = form.drive_url.trim();
+    const editingNote = notes.find((note) => note.id === editingId);
+    if (selectedFiles.length > 0 && driveUrl) {
+      showToast("Choose either local PDF/photos or a Google Drive PDF link, not both.", "error");
+      return;
+    }
+    if (!editingId && selectedFiles.length === 0 && !driveUrl) {
+      showToast("Please select a PDF/photos or enter a Google Drive PDF link.", "error");
+      return;
+    }
+    if (
+      editingId &&
+      editingNote?.source_format === "google_drive" &&
+      selectedFiles.length === 0 &&
+      !driveUrl
+    ) {
+      showToast("Keep the Google Drive link or choose a replacement local PDF/photo upload.", "error");
       return;
     }
 
@@ -215,6 +234,7 @@ export function AdminContentPage() {
       fd.append("content_type", form.content_type);
       fd.append("title", form.title);
       fd.append("description", form.description || "");
+      fd.append("drive_url", driveUrl);
       fd.append("page_count", String(isImageBatch ? selectedFiles.length : form.page_count));
       fd.append("is_free_sample", form.is_free_sample ? "true" : "false");
 
@@ -241,6 +261,8 @@ export function AdminContentPage() {
       showToast(
         editingId
           ? "Study notes updated & saved permanently!"
+          : driveUrl
+          ? "Google Drive PDF link saved and published!"
           : isImageBatch
           ? `Combined ${selectedFiles.length} handwritten pages into a high-clarity PDF!`
           : "Study notes uploaded & stored permanently!",
@@ -269,6 +291,7 @@ export function AdminContentPage() {
       content_type: n.content_type,
       title: n.title,
       description: n.description || "",
+      drive_url: n.drive_url || "",
       page_count: n.page_count || 1,
       is_free_sample: Boolean(n.is_free_sample),
     });
@@ -302,7 +325,7 @@ export function AdminContentPage() {
   return (
     <DashboardLayout
       title="Content Management — Handwritten Notes & PDFs"
-      subtitle="Upload Scanned PDFs or Multiple Handwritten Photos (JPG/PNG) with Permanent Storage"
+      subtitle="Upload local PDFs/photos or add a Google Drive PDF link; local files remain in permanent storage"
       headerRight={
         <div className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-[#171512] border border-[#D4AF37]/30 px-3 py-1.5 text-[11px] font-semibold text-[#E6C25A]">
           {storageMode === "cloud_s3_and_db" ? (
@@ -495,12 +518,12 @@ export function AdminContentPage() {
             </div>
           </label>
 
-          {/* Easy Mobile & Desktop Upload Dropzone (PDF or Multiple JPG/PNG Photos) */}
+          {/* Local file upload and optional Google Drive PDF link */}
           <div className="space-y-2.5">
             <label className="block text-xs font-semibold text-[#A8A29E]">
               {editingId
                 ? "Replace File (Optional — Scanned PDF or JPG/PNG Photos)"
-                : "6. Upload Scanned PDF or Multiple Page Photos (JPG/PNG) *"}
+                : "6. Add a PDF source — upload a file or enter a Google Drive link *"}
             </label>
 
             <input
@@ -557,6 +580,28 @@ export function AdminContentPage() {
                   </button>
                 )}
               </div>
+            </div>
+
+            <div className="text-center text-[11px] font-semibold text-[#A8A29E]">OR</div>
+            <div>
+              <label className="block text-xs font-semibold text-[#A8A29E] mb-1">
+                Google Drive PDF Link
+              </label>
+              <input
+                type="url"
+                value={form.drive_url}
+                onChange={(e) => {
+                  const driveUrl = e.target.value;
+                  if (driveUrl.trim()) clearSelectedFiles();
+                  setForm((current) => ({ ...current, drive_url: driveUrl }));
+                }}
+                placeholder="https://drive.google.com/file/d/…/view"
+                className="sn-input"
+              />
+              <p className="mt-1 text-[11px] text-[#A8A29E]">
+                Allow “Anyone with the link” to preview, and disable viewer download/print/copy in
+                Drive sharing settings. Choose a link or local file, not both.
+              </p>
             </div>
 
             {/* Selected File / Image Page Order Preview */}
@@ -765,8 +810,12 @@ export function AdminContentPage() {
                     Ch.{n.chapter_number}: {n.title}
                   </div>
                   <div className="text-[11px] text-[#A8A29E] truncate">
-                    {n.chapter_title} • {n.page_count} page(s) • {formatBytes(n.file_size_bytes)} •{" "}
-                    {n.storage_provider === "s3" ? "Cloud S3" : "Permanent DB"}
+                    {n.chapter_title} •{" "}
+                    {n.source_format === "google_drive"
+                      ? "Google Drive PDF"
+                      : `${n.page_count} page(s) • ${formatBytes(n.file_size_bytes)} • ${
+                          n.storage_provider === "s3" ? "Cloud S3" : "Permanent DB"
+                        }`}
                   </div>
                 </div>
 
