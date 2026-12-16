@@ -42,7 +42,7 @@ export function LandingPage() {
       <section className="relative overflow-hidden px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-80 w-[44rem] rounded-full bg-[#D4AF37]/10 blur-[110px]"
+          className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-80 w-full md:w-[44rem] rounded-full bg-[#D4AF37]/10 blur-[110px]"
         />
         <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 items-center relative">
           <div className="lg:col-span-7 space-y-6">
